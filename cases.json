@@ -1,5 +1,39 @@
 [
   {
+    "idx": 1,
+    "slug": "01-human-ear-acoustic-journey",
+    "title": "Human Ear — Resonant Chamber Journey",
+    "source": "v3_hard_timeout (b00216)",
+    "model": "minimax/minimax-m4",
+    "scaffold": "claude-code",
+    "claude_code_version": "2.1.83",
+    "status": "completed",
+    "js_syntax_ok": true,
+    "js_error": "",
+    "html_kb": 64.7,
+    "turns": 0,
+    "wall_s": 1800.5,
+    "prompt_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "prompt": "Build a Three.js website that takes visitors on a journey into the human ear, treated as a resonant chamber where sound is gathered, focused, and transformed. Use depth and scale to guide a spatial narrative, moving from the outer funnel inward through the middle ear and into the cochlea, with clear annotated navigation at each turn. The art direction should be bold and anatomical, readable and vivid, making the mechanics of hearing feel like exploration rather than a textbook diagram.",
+    "final_answer": "",
+    "url": "./cases/01-human-ear-acoustic-journey/index.html",
+    "cc_result": {
+      "subtype": null,
+      "is_error": null,
+      "duration_ms": null,
+      "num_turns": null,
+      "stop_reason": null,
+      "session_id": null,
+      "total_cost_usd": null,
+      "usage": null,
+      "modelUsage": null
+    }
+  },
+  {
     "idx": 2,
     "slug": "02-speakeasy-brick-alley-jazz-club",
     "title": "Speakeasy Alley → Roaring Jazz Club",
@@ -31,6 +65,192 @@
       "total_cost_usd": null,
       "usage": null,
       "modelUsage": null
+    }
+  },
+  {
+    "idx": 3,
+    "slug": "03-musical-modular-home-office",
+    "title": "Playable Musical Modular Home Office",
+    "source": "v3_hard_timeout (b00222)",
+    "model": "minimax/minimax-m4",
+    "scaffold": "claude-code",
+    "claude_code_version": "2.1.83",
+    "status": "completed",
+    "js_syntax_ok": true,
+    "js_error": "",
+    "html_kb": 96.0,
+    "turns": 14,
+    "wall_s": 1768.4,
+    "prompt_tokens": 220863,
+    "cache_read_tokens": 1971304,
+    "output_tokens": 141181,
+    "reasoning_tokens": 0,
+    "cost_usd": 5.61949,
+    "prompt": "Use Three.js to imagine a modular home office where each component doubles as a playable instrument. Shelves become xylophone bars, desk legs are percussion tubes, and drawer fronts are drum pads. The scene is a vibrant, graphic studio with a bold color scheme. Visitors can tap or hover over parts to trigger sounds and visual ripples, composing their own workspace rhythm. The experience should be playful and surprising, turning an everyday desk into a musical landscape without losing the sense of a functional office.",
+    "final_answer": "`/work/index.html` is complete: a single self-contained document (1,598 lines, zero external assets beyond the required Three.js r170 importmap) where the shelves are an 8-bar xylophone in C major, the telescoping desk legs are closed-pipe tubes whose pitch drops as the desk rises, the drawer fronts are drum pads, plus lamp, mug, plant, chair, clock, keyboard and monitor as extras — all with spring-driven physical reactions, ripple/spark/label feedback, Web Audio synthesis, a clickable 3D 16-step wall sequencer, and a slim editorial HUD (parts list, camera presets, transport, tempo/volume/height/lamp sliders, keyboard shortcuts). Verification passed: `node --check /tmp/check.mjs` reports zero syntax errors, an ESLint `no-undef` pass is clean (it caught and I fixed a missing `const ds` in t",
+    "url": "./cases/03-musical-modular-home-office/index.html",
+    "cc_result": {
+      "subtype": "success",
+      "is_error": false,
+      "duration_ms": 649692,
+      "num_turns": 14,
+      "stop_reason": "end_turn",
+      "session_id": "5dd2afee-e711-472b-983b-a870d6a61c8e",
+      "total_cost_usd": 5.619491999999999,
+      "usage": {
+        "input_tokens": 4634,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 564400,
+        "output_tokens": 3134,
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard"
+      },
+      "modelUsage": {
+        "minimax/minimax-m4": {
+          "inputTokens": 220863,
+          "outputTokens": 141181,
+          "cacheReadInputTokens": 1971304,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 5.619491999999999,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000
+        }
+      }
+    }
+  },
+  {
+    "idx": 4,
+    "slug": "04-concrete-sunlight-louvers-editorial",
+    "title": "Sun & Concrete — Louvered Architecture",
+    "source": "v3_hard_timeout (b00208)",
+    "model": "minimax/minimax-m4",
+    "scaffold": "claude-code",
+    "claude_code_version": "2.1.83",
+    "status": "completed",
+    "js_syntax_ok": true,
+    "js_error": "",
+    "html_kb": 58.2,
+    "turns": 26,
+    "wall_s": 1012.4,
+    "prompt_tokens": 38494,
+    "cache_read_tokens": 1764096,
+    "output_tokens": 98608,
+    "reasoning_tokens": 0,
+    "cost_usd": 3.53972,
+    "prompt": "Use Three.js to build an editorial website about how architecture gathers and throws sunlight. Present a bright concrete interior with tall louvered windows, where slatted bands of light sweep across the floor as the day advances. Let visitors browse short articles about apertures, reflectors and seasonal angle changes via a clear side rail, each one steering the camera to a different corner of the room. Aim for bold graphic contrast, readable typography and a confident science-magazine identity.",
+    "final_answer": "",
+    "url": "./cases/04-concrete-sunlight-louvers-editorial/index.html",
+    "cc_result": {
+      "subtype": "error_max_turns",
+      "is_error": false,
+      "duration_ms": 1009320,
+      "num_turns": 26,
+      "stop_reason": "tool_use",
+      "session_id": "6dbdb800-b01a-4d09-98ec-4ae6934289fb",
+      "total_cost_usd": 3.539718,
+      "usage": {
+        "input_tokens": 38494,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 1764096,
+        "output_tokens": 98608,
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard"
+      },
+      "modelUsage": {
+        "minimax/minimax-m4": {
+          "inputTokens": 38494,
+          "outputTokens": 98608,
+          "cacheReadInputTokens": 1764096,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 3.539718,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000
+        }
+      }
+    }
+  },
+  {
+    "idx": 5,
+    "slug": "05-tidal-pool-mini-golf",
+    "title": "Tidal Pool Dynamic Mini Golf",
+    "source": "v3_heavy_336cmds (b00203)",
+    "model": "minimax/minimax-m4",
+    "scaffold": "claude-code",
+    "claude_code_version": "2.1.83",
+    "status": "completed",
+    "js_syntax_ok": true,
+    "js_error": "",
+    "html_kb": 73.1,
+    "turns": 24,
+    "wall_s": 930.3,
+    "prompt_tokens": 6041,
+    "cache_read_tokens": 1636484,
+    "output_tokens": 92233,
+    "reasoning_tokens": 0,
+    "cost_usd": 3.15427,
+    "prompt": "Use Three.js to create a mini golf course in a tidal pool that changes with the tide. As the water rises and falls, the course layout shifts, revealing new paths and hazards. Players putt through starfish, anemones, and rock pools, with a final hole in a cave that only appears at low tide. The style is bright and energetic, with vivid colors and moving water. Simple drag-to-aim and release-to-putt.",
+    "final_answer": "Built `/work/index.html` — a single self-contained Three.js r170 document (zero build step, zero external assets beyond the CDN importmap).\n\n**What's in it**\n- **Tide-driven course:** the terrain is an analytic heightfield (ramps, pads, sandbars) that both renders and drives ball physics, so raising the water genuinely floods fairways and opens/closes routes — hole 1 gets a low-tide sandbar shortcut, hole 2 offers a dry ridge vs. a rock-pool channel, and hole 3's cave cup only drains below ~19% tide (with glowing crystals and point lights that fade in as it opens).\n- **Life:** articulated starfish (lobed colliders that spin and bump the ball), swaying two-ring anemones (drag zones), instanced kelp, bubbles, a procedural cave dome with a carved mouth, flag/cup/tee props, and a custom water ",
+    "url": "./cases/05-tidal-pool-mini-golf/index.html",
+    "cc_result": {
+      "subtype": "success",
+      "is_error": false,
+      "duration_ms": 927360,
+      "num_turns": 24,
+      "stop_reason": "end_turn",
+      "session_id": "fe405771-b68f-472a-b61d-47466d434314",
+      "total_cost_usd": 3.154271999999999,
+      "usage": {
+        "input_tokens": 6041,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 1636484,
+        "output_tokens": 92233,
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard"
+      },
+      "modelUsage": {
+        "minimax/minimax-m4": {
+          "inputTokens": 6041,
+          "outputTokens": 92233,
+          "cacheReadInputTokens": 1636484,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 3.154271999999999,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000
+        }
+      }
     }
   },
   {

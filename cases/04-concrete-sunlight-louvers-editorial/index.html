@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MERIDIAN — How Architecture Gathers and Throws Sunlight</title>
+<style>
+  :root{
+    --paper:#e9e5dc; --ink:#141312; --ink-2:#4c4943; --rule:rgba(20,19,18,.16);
+    --accent:#ff4a1c; --panel:rgba(233,229,220,.86);
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+    --sans:"Helvetica Neue",Helvetica,"Inter",Arial,system-ui,sans-serif;
+    --mono:"SF Mono",ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+  canvas#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
+  .hud{position:fixed;z-index:5;pointer-events:none}
+  .hud>*{pointer-events:auto}
+
+  /* masthead */
+  .mast{top:0;left:0;right:0;height:46px;display:flex;align-items:center;gap:14px;padding:0 18px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink)}
+  .mast b{font-family:var(--serif);font-size:19px;letter-spacing:.26em;font-weight:700}
+  .mast .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+  .mast .rule{flex:1;height:1px;background:var(--rule)}
+  .mast .fig{color:var(--ink-2)}
+
+  /* side rail */
+  .rail{top:58px;left:18px;width:262px;max-height:calc(100vh - 150px);display:flex;flex-direction:column;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--rule)}
+  .rail-head{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--rule);font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase}
+  .rail-head button{font:inherit;letter-spacing:inherit;text-transform:inherit;background:none;border:1px solid var(--rule);color:var(--ink);padding:3px 7px;cursor:pointer}
+  .rail-head button:hover{background:var(--ink);color:var(--paper)}
+  .rail-list{overflow-y:auto;overscroll-behavior:contain}
+  .rail.collapsed .rail-list{display:none}
+  .item{width:100%;display:block;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:9px 10px;cursor:pointer;color:inherit;font:inherit}
+  .item:last-child{border-bottom:0}
+  .item .row{display:flex;gap:9px;align-items:baseline}
+  .item .no{font-family:var(--mono);font-size:10px;color:var(--ink-2);letter-spacing:.08em;flex:none;width:22px}
+  .item .ttl{font-family:var(--serif);font-size:16.5px;line-height:1.15;font-weight:600}
+  .item .dek{display:block;margin:3px 0 0 31px;font-size:11px;line-height:1.3;color:var(--ink-2)}
+  .item:hover{background:rgba(20,19,18,.05)}
+  .item.on{background:var(--ink);color:var(--paper)}
+  .item.on .no,.item.on .dek{color:rgba(233,229,220,.7)}
+  .item.on .dek{color:rgba(233,229,220,.72)}
+  .item .body{display:none;margin:8px 0 2px 31px;font-size:12.5px;line-height:1.46;color:rgba(233,229,220,.9)}
+  .item.on .body{display:block}
+  .item .cite{display:none;margin:7px 0 0 31px;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .item.on .cite{display:block}
+  .item .body em{font-style:normal;color:#ffb49d}
+
+  /* dock */
+  .dock{left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:stretch;gap:0;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--rule);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+  .cell{padding:8px 12px;border-right:1px solid var(--rule);display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0}
+  .cell:last-child{border-right:0}
+  .cell label{color:var(--ink-2);display:flex;justify-content:space-between;gap:10px;white-space:nowrap}
+  .cell label b{color:var(--ink);font-weight:600}
+  .cell.time{min-width:250px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;background:none;margin:0;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--ink)}
+  input[type=range]::-moz-range-track{height:2px;background:var(--ink)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-5px;border-radius:50%;background:var(--accent);border:0}
+  input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--accent);border:0}
+  .seg{display:flex;gap:0;border:1px solid var(--ink)}
+  .seg button{font:inherit;letter-spacing:.1em;text-transform:inherit;background:none;border:0;border-right:1px solid var(--ink);padding:4px 8px;cursor:pointer;color:var(--ink)}
+  .seg button:last-child{border-right:0}
+  .seg button.on{background:var(--ink);color:var(--paper)}
+  .btn{font:inherit;letter-spacing:.12em;text-transform:inherit;background:none;border:1px solid var(--ink);color:var(--ink);padding:5px 9px;cursor:pointer;white-space:nowrap}
+  .btn:hover,.btn.on{background:var(--ink);color:var(--paper)}
+  .sunpath{display:block}
+  .hint{right:18px;bottom:16px;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);text-align:right;line-height:1.5;max-width:230px}
+  .tip{position:fixed;z-index:9;pointer-events:none;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:var(--paper);padding:4px 7px;transform:translate(14px,14px);opacity:0;transition:opacity .15s}
+  .tip.show{opacity:1}
+  .veil{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:var(--paper);font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;transition:opacity .7s;pointer-events:none}
+  .veil.gone{opacity:0}
+
+  @media (max-width:860px){
+    .mast .fig,.mast .rule{display:none}
+    .rail{left:10px;right:10px;top:auto;bottom:74px;width:auto;max-height:38vh}
+    .rail.collapsed{max-height:none}
+    .dock{left:10px;right:10px;bottom:10px;transform:none;flex-wrap:wrap}
+    .cell.time{flex:1 1 100%;min-width:0;border-right:0;border-bottom:1px solid var(--rule)}
+    .cell{flex:1 1 auto}
+    .sunpath,.hint{display:none}
+    .item .dek{display:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Interactive 3D model of a sunlit concrete room with louvered windows"></canvas>
+
+<header class="hud mast">
+  <span class="dot"></span><b>MERIDIAN</b>
+  <span class="fig">Issue 14 &middot; Light &amp; Structure</span>
+  <span class="rule"></span>
+  <span class="fig">Fig. 1 &mdash; Louvered room, 40&deg;N</span>
+</header>
+
+<nav class="hud rail" id="rail" aria-label="Articles">
+  <div class="rail-head">
+    <span>Five short reads</span>
+    <button id="railToggle" aria-expanded="true">Hide</button>
+  </div>
+  <div class="rail-list" id="railList"></div>
+</nav>
+
+<div class="hud dock" id="dock">
+  <div class="cell time">
+    <label for="time">Solar time <b id="timeOut">15:20</b></label>
+    <input id="time" type="range" min="6" max="19.5" step="0.01" value="15.33">
+  </div>
+  <div class="cell">
+    <svg class="sunpath" id="sunpath" width="92" height="34" viewBox="0 0 92 34" aria-hidden="true">
+      <path id="spArc" d="M4 30 A42 26 0 0 1 88 30" fill="none" stroke="#141312" stroke-width="1"/>
+      <line x1="2" y1="30" x2="90" y2="30" stroke="#141312" stroke-width="1"/>
+      <circle id="spDot" cx="60" cy="12" r="4.5" fill="#ff4a1c"/>
+    </svg>
+  </div>
+  <div class="cell">
+    <label>Season</label>
+    <div class="seg" id="season">
+      <button data-s="23.44">Jun</button><button data-s="0" class="on">Mar</button><button data-s="-23.44">Dec</button>
+    </div>
+  </div>
+  <div class="cell" style="min-width:132px">
+    <label for="tilt">Louver tilt <b id="tiltOut">22&deg;</b></label>
+    <input id="tilt" type="range" min="0" max="80" step="1" value="22">
+  </div>
+  <div class="cell"><label>Altitude <b id="altOut">32&deg;</b></label><label>Azimuth <b id="azOut">241&deg;</b></label></div>
+  <div class="cell" style="flex-direction:row;gap:6px;align-items:center">
+    <button class="btn" id="play" aria-pressed="false">Play</button>
+    <button class="btn" id="sound" aria-pressed="false">Sound</button>
+    <button class="btn" id="reset">Reset</button>
+  </div>
+</div>
+
+<div class="hud hint" id="hint">Drag to orbit &middot; scroll to zoom<br>Click louvers, mirror, basin, light box</div>
+<div class="tip" id="tip"></div>
+<div class="veil" id="veil">Calibrating the sun&hellip;</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* ============================================================
+   MERIDIAN — a heliodon you can walk around.
+   Everything below is procedural: no textures, models or fonts
+   are fetched. Only three.js r170 (ESM, via importmap).
+   ============================================================ */
+
+const $ = (id) => document.getElementById(id);
+const DEG = Math.PI / 180;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+// Room dimensions (metres). +X = west, -Z = south (window wall), +Y = up.
+const ROOM = { hx: 8, hz: 5, h: 6, wall: 0.6, slab: 0.9 };
+const BAYS = [-6, -3, 0, 3, 6];      // window bay centres along X
+const BAY_W = 1.8, SILL = 0.6, HEAD = 5.4;
+const SLAT = { pitch: 0.42, depth: 0.16, thick: 0.028 };
+const LAT = 40 * DEG;
+const GNOMON = new THREE.Vector3(-2, 1.6, -4.15);   // tip of the bronze fin
+
+const state = {
+  hour: 15.33, decl: 0, tilt: 22, playing: false, season: 0,
+  mirrorAim: 0, ripple: 0, boxOn: 1, lit: 1
+};
+/* ---------- 1. procedural texture kit (canvas -> PBR maps) ---------- */
+function mulberry(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// tileable value noise on a px * py lattice
+function makeNoise(seed, px, py) {
+  const rnd = mulberry(seed), g = new Float32Array(px * py);
+  for (let i = 0; i < g.length; i++) g[i] = rnd();
+  return (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const x0 = ((xi % px) + px) % px, x1 = (x0 + 1) % px;
+    const y0 = ((yi % py) + py) % py, y1 = (y0 + 1) % py;
+    const a = g[y0 * px + x0], b = g[y0 * px + x1], c = g[y1 * px + x0], d = g[y1 * px + x1];
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+}
+
+function fbmField(size, seed, px, py, octaves) {
+  const out = new Float32Array(size * size);
+  let amp = 0.5, tot = 0;
+  for (let o = 0; o < octaves; o++) {
+    const n = makeNoise(seed + o * 101, px, py), kx = px / size, ky = py / size;
+    for (let y = 0; y < size; y++) {
+      const yy = y * ky, row = y * size;
+      for (let x = 0; x < size; x++) out[row + x] += amp * n(x * kx, yy);
+    }
+    tot += amp; amp *= 0.5; px *= 2; py *= 2;
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= tot;
+  return out;
+}
+
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+function toTexture(cv, { srgb = false, repeat = [1, 1] } = {}) {
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat[0], repeat[1]);
+  t.anisotropy = 8;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// Concrete: albedo / roughness / bump from shared noise fields + formwork seams and tie holes.
+function makeConcrete(size, seed, { tone = [0.78, 0.765, 0.735], seams = 2, holes = 4, polished = false } = {}) {
+  const big = fbmField(size, seed, 3, 3, 5);
+  const fine = fbmField(size, seed + 19, 48, 48, 3);
+  const mid = fbmField(size, seed + 41, 9, 9, 4);
+  const alb = makeCanvas(size, size), rgh = makeCanvas(size, size), bmp = makeCanvas(size, size);
+  const ac = alb.getContext('2d'), rc = rgh.getContext('2d'), bc = bmp.getContext('2d');
+  const ai = ac.createImageData(size, size), ri = rc.createImageData(size, size), bi = bc.createImageData(size, size);
+  const rnd = mulberry(seed + 5);
+  for (let i = 0, n = size * size; i < n; i++) {
+    const b = big[i], f = fine[i], m = mid[i];
+    const v = 0.84 + 0.2 * (b - 0.5) + 0.16 * (m - 0.5) + 0.1 * (f - 0.5) + (rnd() - 0.5) * 0.03;
+    const k = i * 4;
+    ai.data[k] = 255 * clamp(tone[0] * v, 0, 1);
+    ai.data[k + 1] = 255 * clamp(tone[1] * v, 0, 1);
+    ai.data[k + 2] = 255 * clamp(tone[2] * v, 0, 1);
+    ai.data[k + 3] = 255;
+    const r = polished ? 0.34 + 0.34 * m + 0.12 * (b - 0.5) : 0.78 + 0.2 * (m - 0.5) + 0.1 * (f - 0.5);
+    const rv = 255 * clamp(r, 0, 1);
+    ri.data[k] = ri.data[k + 1] = ri.data[k + 2] = rv; ri.data[k + 3] = 255;
+    const bv = 255 * clamp(0.5 + 0.9 * (f - 0.5) + 0.5 * (m - 0.5), 0, 1);
+    bi.data[k] = bi.data[k + 1] = bi.data[k + 2] = bv; bi.data[k + 3] = 255;
+  }
+  ac.putImageData(ai, 0, 0); rc.putImageData(ri, 0, 0); bc.putImageData(bi, 0, 0);
+
+  // formwork seams (drawn on all three maps so they read in relief)
+  const drawSeams = (ctx, style, w) => {
+    ctx.strokeStyle = style; ctx.lineWidth = w;
+    for (let s = 0; s < seams; s++) {
+      const p = (s / seams) * size;
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size, p); ctx.stroke();
+    }
+  };
+  drawSeams(ac, 'rgba(40,36,32,0.34)', Math.max(1.5, size / 420));
+  drawSeams(rc, 'rgba(255,255,255,0.5)', Math.max(1.5, size / 420));
+  drawSeams(bc, 'rgba(0,0,0,0.75)', Math.max(2, size / 300));
+  // tie holes
+  const spots = holes >= 4 ? [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]] : holes === 1 ? [[0.5, 0.5]] : [];
+  for (const [hx, hy] of spots) {
+    for (const [ctx, style] of [[ac, 'rgba(30,27,24,0.75)'], [rc, 'rgba(255,255,255,0.8)'], [bc, 'rgba(0,0,0,0.95)']]) {
+      const rr = size * 0.021;
+      ctx.fillStyle = style; ctx.beginPath(); ctx.arc(hx * size, hy * size, rr, 0, Math.PI * 2); ctx.fill();
+      if (ctx === bc) { ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx * size, hy * size, rr * 1.35, 0, Math.PI * 2); ctx.stroke(); }
+    }
+  }
+  // faint vertical weathering streaks
+  for (let s = 0; s < 26; s++) {
+    const x = rnd() * size, w = 2 + rnd() * 16, a = 0.02 + rnd() * 0.05;
+    const g = ac.createLinearGradient(0, 0, 0, size);
+    g.addColorStop(0, `rgba(52,46,40,${a})`); g.addColorStop(0.6, 'rgba(52,46,40,0)'); g.addColorStop(1, `rgba(52,46,40,${a * 0.6})`);
+    ac.fillStyle = g; ac.fillRect(x, 0, w, size);
+  }
+  return {
+    map: toTexture(alb, { srgb: true }),
+    roughnessMap: toTexture(rgh),
+    bumpMap: toTexture(bmp)
+  };
+}
+
+// Oak: stretched anisotropic grain + pores. Grain runs along U.
+function makeOak(size, seed) {
+  const grain = fbmField(size, seed, 2, 40, 4);
+  const wave = fbmField(size, seed + 9, 4, 6, 3);
+  const alb = makeCanvas(size, size), rgh = makeCanvas(size, size), bmp = makeCanvas(size, size);
+  const ac = alb.getContext('2d'), rc = rgh.getContext('2d'), bc = bmp.getContext('2d');
+  const ai = ac.createImageData(size, size), ri = rc.createImageData(size, size), bi = bc.createImageData(size, size);
+  const rnd = mulberry(seed);
+  for (let i = 0, n = size * size; i < n; i++) {
+    const g = grain[i], w = wave[i];
+    const rings = 0.5 + 0.5 * Math.sin((g * 9 + w * 3) * Math.PI * 2);
+    const v = clamp(0.3 + 0.55 * g + 0.22 * rings, 0, 1);
+    const k = i * 4;
+    ai.data[k] = 255 * lerp(0.42, 0.86, v);
+    ai.data[k + 1] = 255 * lerp(0.27, 0.66, v);
+    ai.data[k + 2] = 255 * lerp(0.14, 0.42, v);
+    ai.data[k + 3] = 255;
+    const rv = 255 * clamp(0.5 + 0.25 * (1 - v), 0, 1);
+    ri.data[k] = ri.data[k + 1] = ri.data[k + 2] = rv; ri.data[k + 3] = 255;
+    const bv = 255 * clamp(0.45 + 0.5 * v, 0, 1);
+    bi.data[k] = bi.data[k + 1] = bi.data[k + 2] = bv; bi.data[k + 3] = 255;
+  }
+  ac.putImageData(ai, 0, 0); rc.putImageData(ri, 0, 0); bc.putImageData(bi, 0, 0);
+  for (let p = 0; p < 900; p++) {  // pores
+    const x = rnd() * size, y = rnd() * size, l = 4 + rnd() * 22;
+    ac.strokeStyle = 'rgba(60,38,18,0.22)'; ac.lineWidth = 1; ac.beginPath(); ac.moveTo(x, y); ac.lineTo(x + l, y + (rnd() - 0.5) * 2); ac.stroke();
+    bc.strokeStyle = 'rgba(0,0,0,0.35)'; bc.lineWidth = 1; bc.beginPath(); bc.moveTo(x, y); bc.lineTo(x + l, y); bc.stroke();
+  }
+  return { map: toTexture(alb, { srgb: true }), roughnessMap: toTexture(rgh), bumpMap: toTexture(bmp) };
+}
+
+// Brushed metal: streaked roughness (along U) + faint albedo drift.
+function makeBrushed(size, seed, [r, g, b]) {
+  const streak = fbmField(size, seed, 2, 96, 3);
+  const drift = fbmField(size, seed + 3, 4, 4, 3);
+  const alb = makeCanvas(size, size), rgh = makeCanvas(size, size);
+  const ac = alb.getContext('2d'), rc = rgh.getContext('2d');
+  const ai = ac.createImageData(size, size), ri = rc.createImageData(size, size);
+  for (let i = 0, n = size * size; i < n; i++) {
+    const s = streak[i], d = drift[i], k = i * 4, v = 0.88 + 0.18 * (s - 0.5) + 0.12 * (d - 0.5);
+    ai.data[k] = 255 * clamp(r * v, 0, 1); ai.data[k + 1] = 255 * clamp(g * v, 0, 1); ai.data[k + 2] = 255 * clamp(b * v, 0, 1); ai.data[k + 3] = 255;
+    const rv = 255 * clamp(0.3 + 0.55 * s, 0, 1);
+    ri.data[k] = ri.data[k + 1] = ri.data[k + 2] = rv; ri.data[k + 3] = 255;
+  }
+  ac.putImageData(ai, 0, 0); rc.putImageData(ri, 0, 0);
+  return { map: toTexture(alb, { srgb: true }), roughnessMap: toTexture(rgh) };
+}
+
+// Terrazzo / stone aggregate for the basin bed.
+function makeTerrazzo(size, seed) {
+  const cv = makeCanvas(size, size), ctx = cv.getContext('2d'), rnd = mulberry(seed);
+  ctx.fillStyle = '#8d8a82'; ctx.fillRect(0, 0, size, size);
+  const cols = ['#b9b4a8', '#5f5c56', '#d8d2c4', '#3f3d3a', '#a3907a', '#6d7b7a'];
+  for (let i = 0; i < 1500; i++) {
+    const x = rnd() * size, y = rnd() * size, r = 2 + rnd() * 9, n = 5 + Math.floor(rnd() * 3);
+    ctx.fillStyle = cols[Math.floor(rnd() * cols.length)];
+    for (const [ox, oy] of [[0, 0], [size, 0], [-size, 0], [0, size], [0, -size]]) {
+      ctx.beginPath();
+      for (let a = 0; a < n; a++) {
+        const ang = (a / n) * Math.PI * 2 + rnd() * 0.4, rr = r * (0.6 + rnd() * 0.5);
+        const px = x + ox + Math.cos(ang) * rr, py = y + oy + Math.sin(ang) * rr;
+        if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  const rgh = makeCanvas(size, size), rc = rgh.getContext('2d');
+  rc.fillStyle = '#909090'; rc.fillRect(0, 0, size, size);
+  return { map: toTexture(cv, { srgb: true }), roughnessMap: toTexture(rgh) };
+}
+
+// Water: normal map from a tileable height field (finite differences).
+function makeWaterNormal(size, seed) {
+  const a = fbmField(size, seed, 6, 6, 4), b = fbmField(size, seed + 13, 14, 10, 3);
+  const cv = makeCanvas(size, size), ctx = cv.getContext('2d'), img = ctx.createImageData(size, size);
+  const hgt = (x, y) => {
+    const i = ((y + size) % size) * size + ((x + size) % size);
+    return a[i] * 0.7 + b[i] * 0.3;
+  };
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const dx = (hgt(x + 1, y) - hgt(x - 1, y)) * 9, dy = (hgt(x, y + 1) - hgt(x, y - 1)) * 9;
+    const l = 1 / Math.hypot(dx, dy, 1), k = (y * size + x) * 4;
+    img.data[k] = 255 * (0.5 - dx * l * 0.5); img.data[k + 1] = 255 * (0.5 - dy * l * 0.5); img.data[k + 2] = 255 * (0.5 + l * 0.5); img.data[k + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return toTexture(cv);
+}
+
+// Backlit figure for the light box (albedo + emissive).
+function makeFigure(w, h) {
+  const cv = makeCanvas(w, h), c = cv.getContext('2d');
+  c.fillStyle = '#0d0d0d'; c.fillRect(0, 0, w, h);
+  c.strokeStyle = '#f2efe8'; c.fillStyle = '#f2efe8'; c.lineWidth = 2;
+  c.font = '600 22px "Helvetica Neue",Helvetica,Arial,sans-serif';
+  c.fillText('FIG. 3', 40, 58);
+  c.font = '400 17px "Helvetica Neue",Helvetica,Arial,sans-serif';
+  c.fillStyle = 'rgba(242,239,232,.72)';
+  c.fillText('SOLAR GEOMETRY AT 40°N', 40, 86);
+  c.fillStyle = '#f2efe8'; c.fillRect(40, 102, w - 80, 1);
+  const ox = 120, oy = h - 92, R = h - 210;
+  // ground line + observer
+  c.strokeStyle = '#f2efe8'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(40, oy); c.lineTo(w - 40, oy); c.stroke();
+  c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox, oy - 46); c.stroke();
+  c.beginPath(); c.arc(ox, oy - 56, 10, 0, Math.PI * 2); c.stroke();
+  // three seasonal sun arcs (June / equinox / December) with rays to the observer
+  const arcs = [[23.44, '#ff4a1c', 'JUN'], [0, '#f2efe8', 'MAR'], [-23.44, '#8fb7c9', 'DEC']];
+  c.font = '500 14px "Helvetica Neue",Helvetica,Arial,sans-serif';
+  arcs.forEach(([dec, col, tag], i) => {
+    c.strokeStyle = col; c.lineWidth = i === 1 ? 2.5 : 1.5;
+    c.beginPath();
+    for (let a = 0; a <= 180; a += 2) {
+      const H = (a - 90) * DEG, sinA = Math.sin(LAT) * Math.sin(dec * DEG) + Math.cos(LAT) * Math.cos(dec * DEG) * Math.cos(H);
+      const alt = Math.asin(sinA), az = Math.acos(clamp((Math.sin(dec * DEG) - sinA * Math.sin(LAT)) / (Math.cos(alt) * Math.cos(LAT)), -1, 1));
+      const r = R * (0.55 + 0.45 * (1 - Math.sin(alt)));
+      const x = ox + (a < 90 ? -1 : 1) * Math.sin(az) * r * Math.cos(alt) * 0.9, y = oy - Math.sin(alt) * R * 0.86;
+      if (a === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.stroke();
+    c.fillStyle = col; c.fillText(tag, ox + 150 + i * 62, oy - 30 + i * 0);
+    // noon ray
+    const noon = Math.asin(Math.sin(LAT) * Math.sin(dec * DEG) + Math.cos(LAT) * Math.cos(dec * DEG));
+    c.setLineDash([5, 6]); c.beginPath(); c.moveTo(ox, oy - 56); c.lineTo(ox + 12, oy - 56 - Math.tan(noon) * 150); c.stroke(); c.setLineDash([]);
+    c.fillText(`${(noon / DEG).toFixed(1)}°`, ox + 18, oy - 56 - Math.tan(noon) * 150 + 4);
+  });
+  c.fillStyle = 'rgba(242,239,232,.72)'; c.font = '400 15px "Helvetica Neue",Helvetica,Arial,sans-serif';
+  c.fillText('Noon altitude: the same window admits a short summer wedge', 40, h - 46);
+  c.fillText('and a long winter reach.', 40, h - 24);
+  return toTexture(cv, { srgb: true });
+}
+
+/* ---------- 2. renderer, scene, lighting rig ---------- */
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xefece4);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const roomEnv = new RoomEnvironment();
+scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+scene.environmentIntensity = 0.5;
+roomEnv.dispose?.();
+pmrem.dispose();
+
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 220);
+camera.position.set(7.3, 2.5, 4.4);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.target.set(-1.6, 1.7, -1.6);
+controls.minDistance = 1.6;
+controls.maxDistance = 21;
+controls.minPolarAngle = 0.3;
+controls.maxPolarAngle = 2.05;
+controls.zoomSpeed = 0.8;
+controls.rotateSpeed = 0.55;
+
+// The sun: one shadow-casting directional light, re-aimed every frame from solar geometry.
+const sun = new THREE.DirectionalLight(0xfff0dc, 4.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.camera.left = -13; sun.shadow.camera.right = 13;
+sun.shadow.camera.top = 13; sun.shadow.camera.bottom = -13;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 100;
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.025;
+scene.add(sun, sun.target);
+
+// Fake first-bounce: a wide upward spot parked where the window patches land, aimed at the ceiling.
+const bounce = new THREE.SpotLight(0xffe2bd, 0, 0, 1.25, 1, 1.5);
+scene.add(bounce, bounce.target);
+
+// The heliostat's throw: a tight spot light from the mirror to its target.
+const throwLight = new THREE.SpotLight(0xfff2dc, 0, 26, 0.2, 0.55, 1.6);
+scene.add(throwLight, throwLight.target);
+
+// The light box glow.
+const boxGlow = new THREE.PointLight(0xfff6ea, 0, 7, 1.8);
+scene.add(boxGlow);
+
+/* ---------- 3. materials ---------- */
+const TEX = {
+  wall: makeConcrete(1024, 11, { seams: 2, holes: 4 }),
+  floor: makeConcrete(1024, 23, { seams: 1, holes: 0, polished: true, tone: [0.69, 0.68, 0.655] }),
+  oak: makeOak(512, 31),
+  graphite: makeBrushed(512, 43, [0.19, 0.18, 0.17]),
+  brass: makeBrushed(512, 57, [0.9, 0.69, 0.36]),
+  terrazzo: makeTerrazzo(512, 61),
+  waterA: makeWaterNormal(512, 71),
+  waterB: makeWaterNormal(512, 83),
+  figure: makeFigure(1024, 640)
+};
+
+function pbr(set, repeat, extra = {}) {
+  for (const k in set) set[k].repeat.set(repeat[0], repeat[1]);
+  return new THREE.MeshStandardMaterial({
+    map: set.map || null, roughnessMap: set.roughnessMap || null, bumpMap: set.bumpMap || null,
+    roughness: 1, metalness: 0, ...extra
+  });
+}
+
+const MAT = {
+  wall: pbr(TEX.wall, [1 / 2.4, 1 / 2.4], { bumpScale: 1.4 }),
+  floor: pbr(TEX.floor, [1 / 2.4, 1 / 2.4], { bumpScale: 0.7 }),
+  poché: pbr(TEX.wall, [1 / 2.4, 1 / 2.4], { color: 0x4a4744, bumpScale: 1.4 }),
+  oak: pbr(TEX.oak, [0.9, 0.9], { bumpScale: 0.8 }),
+  graphite: pbr(TEX.graphite, [3, 3], { metalness: 0.85 }),
+  brass: pbr(TEX.brass, [2, 2], { metalness: 1 }),
+  terrazzo: pbr(TEX.terrazzo, [0.5, 0.5]),
+  mirror: new THREE.MeshPhysicalMaterial({ color: 0xfff4e2, metalness: 1, roughness: 0.03, envMapIntensity: 1.6 }),
+  water: new THREE.MeshPhysicalMaterial({
+    color: 0x20363a, metalness: 0, roughness: 0.04, normalMap: TEX.waterA, normalScale: new THREE.Vector2(0.55, 0.55),
+    transparent: true, opacity: 0.82, envMapIntensity: 1.5
+  }),
+  water2: new THREE.MeshPhysicalMaterial({
+    color: 0x2c4a4d, metalness: 0, roughness: 0.06, normalMap: TEX.waterB, normalScale: new THREE.Vector2(0.45, 0.45),
+    transparent: true, opacity: 0.5, envMapIntensity: 1.2, depthWrite: false
+  }),
+  ink: new THREE.MeshStandardMaterial({ color: 0x121211, roughness: 0.62, metalness: 0 }),
+  box: new THREE.MeshStandardMaterial({
+    map: TEX.figure, emissiveMap: TEX.figure, emissive: 0xffffff, emissiveIntensity: 1.5, roughness: 0.35, metalness: 0
+  })
+};
+TEX.waterA.repeat.set(1.6, 1.6);
+TEX.waterB.repeat.set(2.3, 2.3);
+
+/* ---------- 4. the room ---------- */
+// Box-projected UVs in metres so every concrete face shares one tiling rhythm.
+function worldUV(geo) {
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i)), nz = Math.abs(n.getZ(i));
+    if (nx >= ny && nx >= nz) uv.setXY(i, p.getZ(i), p.getY(i));
+    else if (ny >= nz) uv.setXY(i, p.getX(i), p.getZ(i));
+    else uv.setXY(i, p.getX(i), p.getY(i));
+  }
+  uv.needsUpdate = true;
+  return geo;
+}
+function shadowed(mesh, cast = true, receive = true) { mesh.castShadow = cast; mesh.receiveShadow = receive; return mesh; }
+function add(obj, parent = scene) { parent.add(obj); return obj; }
+
+const room = new THREE.Group(); room.name = 'room'; add(room);
+
+// floor slab (north edge is the section cut)
+const slabGeo = worldUV(new THREE.BoxGeometry(17.2, 0.6, 10.6));
+add(shadowed(new THREE.Mesh(slabGeo, [MAT.poché, MAT.poché, MAT.floor, MAT.poché, MAT.poché, MAT.poché])), room).position.set(0, -0.3, -0.3);
+
+// south wall: one extruded shape with five tall window openings
+const wallShape = new THREE.Shape();
+wallShape.moveTo(-8.6, 0); wallShape.lineTo(8.6, 0); wallShape.lineTo(8.6, ROOM.h); wallShape.lineTo(-8.6, ROOM.h); wallShape.closePath();
+for (const bx of BAYS) {
+  const hole = new THREE.Path();
+  hole.moveTo(bx - BAY_W / 2, SILL); hole.lineTo(bx - BAY_W / 2, HEAD);
+  hole.lineTo(bx + BAY_W / 2, HEAD); hole.lineTo(bx + BAY_W / 2, SILL); hole.closePath();
+  wallShape.holes.push(hole);
+}
+const southWall = add(shadowed(new THREE.Mesh(new THREE.ExtrudeGeometry(wallShape, { depth: ROOM.wall, bevelEnabled: false }), MAT.wall)), room);
+southWall.position.z = -ROOM.hz - ROOM.wall;
+
+// east + west walls
+for (const sx of [-1, 1]) {
+  const w = add(shadowed(new THREE.Mesh(worldUV(new THREE.BoxGeometry(ROOM.wall, ROOM.h, 10)), MAT.wall)), room);
+  w.position.set(sx * (ROOM.hx + ROOM.wall / 2), ROOM.h / 2, 0);
+}
+
+// ceiling slab with a circular oculus (extruded, then laid flat)
+const ceilShape = new THREE.Shape();
+ceilShape.moveTo(-8.6, -5); ceilShape.lineTo(8.6, -5); ceilShape.lineTo(8.6, 5.6); ceilShape.lineTo(-8.6, 5.6); ceilShape.closePath();
+const OCULUS = { x: -3, z: -2.5, r: 0.9 };
+const oc = new THREE.Path(); oc.absarc(OCULUS.x, -OCULUS.z, OCULUS.r, 0, Math.PI * 2, true);
+ceilShape.holes.push(oc);
+const ceilGeo = new THREE.ExtrudeGeometry(ceilShape, { depth: ROOM.slab, bevelEnabled: false, curveSegments: 40 });
+ceilGeo.rotateX(-Math.PI / 2);
+add(shadowed(new THREE.Mesh(ceilGeo, MAT.wall)), room).position.y = ROOM.h;
+add(new THREE.Mesh(new THREE.TorusGeometry(OCULUS.r + 0.02, 0.035, 12, 72), MAT.brass), room)
+  .position.set(OCULUS.x, ROOM.h - 0.01, OCULUS.z).rotation.x = Math.PI / 2;
+
+// ceiling beams (instanced)
+const beamX = [-6.6, -4.4, -2.2, 0, 2.2, 4.4, 6.6];
+const beams = add(shadowed(new THREE.InstancedMesh(worldUV(new THREE.BoxGeometry(0.34, 0.42, 10)), MAT.wall, beamX.length)), room);
+{
+  const m = new THREE.Matrix4();
+  beamX.forEach((x, i) => beams.setMatrixAt(i, m.makeTranslation(x, ROOM.h - 0.21, 0)));
+  beams.instanceMatrix.needsUpdate = true;
+}
+
+// ground shadow catcher outside the model
+const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.ShadowMaterial({ opacity: 0.2 })));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.6; ground.receiveShadow = true;
+
+/* ---------- 5. solar geometry (shared by the sun, the floor chart and the HUD) ---------- */
+function sunAngles(hour, decl) {
+  const H = (hour - 12) * 15 * DEG;
+  const sinA = clamp(Math.sin(LAT) * Math.sin(decl) + Math.cos(LAT) * Math.cos(decl) * Math.cos(H), -1, 1);
+  const alt = Math.asin(sinA);
+  let az = Math.acos(clamp((Math.sin(decl) - sinA * Math.sin(LAT)) / Math.max(1e-4, Math.cos(alt) * Math.cos(LAT)), -1, 1));
+  if (Math.sin(H) > 0) az = Math.PI * 2 - az;   // afternoon: west of south
+  return { alt, az };
+}
+// world: +X = west, -Z = south, +Y = up
+function sunVector(hour, decl, out = new THREE.Vector3()) {
+  const { alt, az } = sunAngles(hour, decl), c = Math.cos(alt);
+  return out.set(-Math.sin(az) * c, Math.sin(alt), Math.cos(az) * c);
+}
+// Fraction of a ray at altitude `alt` that clears slats tilted `tilt` (outer edge down).
+function louverTransmittance(tiltDeg, alt) {
+  const a = tiltDeg * DEG + alt;
+  const blocked = (SLAT.depth * Math.abs(Math.sin(a)) + SLAT.thick * Math.abs(Math.cos(a))) / (SLAT.pitch * Math.max(0.05, Math.cos(alt)));
+  return clamp(1 - blocked, 0, 1);
+}
+
+/* ---------- 6. louvers ---------- */
+const SLAT_Z = -ROOM.hz - ROOM.wall / 2;
+const SLAT_N = 11;
+const SLATS = [];
+for (const bx of BAYS) {
+  for (let i = 0; i < SLAT_N; i++) SLATS.push([bx, SILL + (HEAD - SILL - (SLAT_N - 1) * SLAT.pitch) / 2 + i * SLAT.pitch]);
+}
+const blade = new THREE.Shape();
+blade.moveTo(-SLAT.depth / 2, 0);
+blade.quadraticCurveTo(0, SLAT.thick, SLAT.depth / 2, 0);
+blade.quadraticCurveTo(0, -SLAT.thick, -SLAT.depth / 2, 0);
+const slatGeo = new THREE.ExtrudeGeometry(blade, { depth: BAY_W - 0.02, bevelEnabled: false, curveSegments: 5 });
+slatGeo.translate(0, 0, -(BAY_W - 0.02) / 2);
+slatGeo.rotateY(Math.PI / 2);
+const louvers = add(shadowed(new THREE.InstancedMesh(slatGeo, MAT.graphite, SLATS.length)));
+louvers.name = 'louvers';
+louvers.userData.tip = 'Click: cycle louver tilt';
+const mullions = add(shadowed(new THREE.InstancedMesh(worldUV(new THREE.BoxGeometry(0.035, HEAD - SILL, 0.07)), MAT.graphite, BAYS.length)));
+{
+  const m = new THREE.Matrix4();
+  BAYS.forEach((x, i) => mullions.setMatrixAt(i, m.makeTranslation(x, (SILL + HEAD) / 2, SLAT_Z)));
+  mullions.instanceMatrix.needsUpdate = true;
+}
+
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s1 = new THREE.Vector3(1, 1, 1);
+let tiltShown = -1;
+function updateLouvers(tilt) {
+  if (Math.abs(tiltShown - tilt) < 0.01) return;
+  tiltShown = tilt;
+  _q.setFromEuler(_e.set(-tiltShown * DEG, 0, 0));
+  SLATS.forEach(([x, y], i) => { _m4.compose(_p.set(x, y, SLAT_Z), _q, _s1); louvers.setMatrixAt(i, _m4); });
+  louvers.instanceMatrix.needsUpdate = true;
+  louvers.computeBoundingSphere();
+}
+
+/* ---------- 7. heliostat (reflector) ---------- */
+const HELIO = { pos: new THREE.Vector3(2.2, 0, -3.2), pivotY: 1.48 };
+const AIMS = [
+  { name: 'west wall', target: new THREE.Vector3(7.9, 3.4, 0.6) },
+  { name: 'ceiling', target: new THREE.Vector3(2.4, 5.9, 1.2) },
+  { name: 'bench', target: new THREE.Vector3(-1.2, 0.45, -2.2) },
+  { name: 'light box', target: new THREE.Vector3(-7.9, 2.7, 0.6) }
+];
+const helio = new THREE.Group(); helio.name = 'heliostat'; helio.userData.tip = 'Click: aim the mirror'; helio.position.copy(HELIO.pos); add(helio);
+const helioYaw = new THREE.Group(); helioYaw.position.y = 1.1; helio.add(helioYaw);
+const helioPitch = new THREE.Group(); helioPitch.position.y = HELIO.pivotY - 1.1; helioYaw.add(helioPitch);
+{
+  const prof = [[0.44, 0], [0.44, 0.035], [0.36, 0.06], [0.12, 0.12], [0.075, 0.42], [0.07, 1.0], [0.11, 1.04], [0.11, 1.1], [0, 1.1]]
+    .map(([r, y]) => new THREE.Vector2(r, y));
+  add(shadowed(new THREE.Mesh(new THREE.LatheGeometry(prof, 48), MAT.graphite)), helio);
+  const forkCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.72, 0.42, 0), new THREE.Vector3(-0.72, 0.1, 0), new THREE.Vector3(-0.5, 0, 0),
+    new THREE.Vector3(0.5, 0, 0), new THREE.Vector3(0.72, 0.1, 0), new THREE.Vector3(0.72, 0.42, 0)
+  ], false, 'catmullrom', 0.5);
+  add(shadowed(new THREE.Mesh(new THREE.TubeGeometry(forkCurve, 64, 0.03, 12), MAT.brass)), helioYaw);
+  for (const sx of [-0.72, 0.72]) {
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.07, 20), MAT.brass), helioPitch).position.set(sx, 0, 0).rotation.z = Math.PI / 2;
+  }
+  const dish = [[0, 0.03], [0.5, 0.024], [0.62, 0.012], [0.64, 0.0], [0.64, -0.03], [0.5, -0.03], [0, -0.03]].map(([r, y]) => new THREE.Vector2(r, y));
+  const disc = add(new THREE.Mesh(new THREE.LatheGeometry(dish, 64), MAT.mirror), helioPitch);
+  add(shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.645, 0.028, 12, 72), MAT.brass), false, true), helioPitch).rotation.x = Math.PI / 2;
+  const back = add(shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.56, 0.05, 48), MAT.graphite)), helioPitch);
+  back.position.y = -0.06;
+}
+
+/* ---------- 8. basin, bench, gnomon, floor chart, light box, scale figure ---------- */
+// reflecting basin
+const BASIN = { x: -5.5, z: 0.6, w: 3.2, d: 2.8 };
+const basin = new THREE.Group(); basin.name = 'basin'; basin.userData.tip = 'Click: ripple the water'; basin.position.set(BASIN.x, 0, BASIN.z); add(basin);
+{
+  const s = new THREE.Shape();
+  s.moveTo(-BASIN.w / 2, -BASIN.d / 2); s.lineTo(BASIN.w / 2, -BASIN.d / 2); s.lineTo(BASIN.w / 2, BASIN.d / 2); s.lineTo(-BASIN.w / 2, BASIN.d / 2); s.closePath();
+  const h = new THREE.Path(), iw = BASIN.w - 0.36, id = BASIN.d - 0.36;
+  h.moveTo(-iw / 2, -id / 2); h.lineTo(-iw / 2, id / 2); h.lineTo(iw / 2, id / 2); h.lineTo(iw / 2, -id / 2); h.closePath();
+  s.holes.push(h);
+  const rimGeo = new THREE.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: false });
+  rimGeo.rotateX(-Math.PI / 2);
+  add(shadowed(new THREE.Mesh(rimGeo, MAT.wall)), basin);
+  const bed = add(shadowed(new THREE.Mesh(new THREE.PlaneGeometry(iw, id), MAT.terrazzo), false, true), basin);
+  bed.rotation.x = -Math.PI / 2; bed.position.y = 0.012;
+  const w1 = add(new THREE.Mesh(new THREE.PlaneGeometry(iw, id), MAT.water), basin);
+  w1.rotation.x = -Math.PI / 2; w1.position.y = 0.092; w1.receiveShadow = true; w1.name = 'basin'; w1.userData.tip = 'Click: ripple the water';
+  const w2 = add(new THREE.Mesh(new THREE.PlaneGeometry(iw, id), MAT.water2), basin);
+  w2.rotation.x = -Math.PI / 2; w2.position.y = 0.096; w2.name = 'basin'; w2.userData.tip = 'Click: ripple the water';
+}
+
+// oak bench (extruded side elevation)
+{
+  const s = new THREE.Shape();
+  s.moveTo(-1.2, 0); s.lineTo(1.2, 0); s.lineTo(1.2, 0.45); s.lineTo(-1.2, 0.45); s.closePath();
+  const h = new THREE.Path();
+  h.moveTo(-1.08, 0); h.lineTo(-1.08, 0.37); h.lineTo(1.08, 0.37); h.lineTo(1.08, 0); h.closePath();
+  s.holes.push(h);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.52, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 });
+  g.translate(0, 0, -0.26);
+  add(shadowed(new THREE.Mesh(g, MAT.oak))).position.set(-1.2, 0, -2.2);
+}
+
+// bronze gnomon + brass meridian line and heliodon chart etched into the floor
+{
+  const g = new THREE.Shape();
+  g.moveTo(-0.3, 0); g.lineTo(0.03, 0); g.lineTo(0.014, GNOMON.y); g.lineTo(-0.014, GNOMON.y); g.closePath();
+  const geo = new THREE.ExtrudeGeometry(g, { depth: 0.024, bevelEnabled: false });
+  geo.translate(0, 0, -0.012);
+  add(shadowed(new THREE.Mesh(geo, MAT.brass))).position.set(GNOMON.x, 0, GNOMON.z);
+  add(shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.014, 40), MAT.brass), false, true)).position.set(GNOMON.x - 0.13, 0.007, GNOMON.z);
+  add(new THREE.Mesh(new THREE.SphereGeometry(0.028, 16, 12), MAT.brass)).position.copy(GNOMON);
+  add(shadowed(new THREE.Mesh(worldUV(new THREE.BoxGeometry(0.03, 0.006, 8.75)), MAT.brass), false, true)).position.set(GNOMON.x, 0.003, 0.225);
+}
+
+const chart = new THREE.Group(); chart.name = 'chart'; add(chart);
+const SEASONS = [{ dec: 23.44 * DEG, tag: 'JUN 21' }, { dec: 0, tag: 'MAR 20' }, { dec: -23.44 * DEG, tag: 'DEC 21' }];
+function floorLabel(text, x, z, size, rotY = 0) {
+  const cv = makeCanvas(512, 96), c = cv.getContext('2d');
+  c.clearRect(0, 0, 512, 96);
+  c.fillStyle = '#b98a3e'; c.font = '600 54px "Helvetica Neue",Helvetica,Arial,sans-serif'; c.textBaseline = 'middle';
+  c.fillText(text, 8, 50);
+  const t = toTexture(cv, { srgb: true });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size * 512 / 96, size),
+    new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.35, metalness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.rotation.set(-Math.PI / 2, 0, rotY); m.position.set(x, 0.004, z); m.receiveShadow = true;
+  chart.add(m);
+}
+{
+  const v = new THREE.Vector3(), dots = [];
+  for (const { dec, tag } of SEASONS) {
+    const noon = sunAngles(12, dec).alt, z = GNOMON.z + GNOMON.y / Math.tan(noon);
+    add(shadowed(new THREE.Mesh(worldUV(new THREE.BoxGeometry(0.62, 0.006, 0.018)), MAT.brass), false, true), chart).position.set(GNOMON.x, 0.0035, z);
+    floorLabel(tag, GNOMON.x + 0.36, z, 0.17);
+    for (let h = 8; h <= 16; h += 0.5) {
+      sunVector(h, dec, v);
+      if (v.y < 0.05) continue;
+      const x = GNOMON.x - v.x * GNOMON.y / v.y, zz = GNOMON.z - v.z * GNOMON.y / v.y;
+      if (Math.abs(x) < 7.6 && zz > -4.7 && zz < 4.7) dots.push([x, zz, Number.isInteger(h)]);
+    }
+  }
+  const dm = add(new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 0.006, 14), MAT.brass, dots.length), chart);
+  dots.forEach(([x, z, whole], i) => dm.setMatrixAt(i, _m4.makeScale(whole ? 0.03 : 0.016, 1, whole ? 0.03 : 0.016).setPosition(x, 0.0035, z)));
+  dm.instanceMatrix.needsUpdate = true;
+  dm.receiveShadow = true;
+  floorLabel('MERIDIAN', GNOMON.x - 0.62, 2.6, 0.2, Math.PI / 2);
+  floorLabel('XII', GNOMON.x + 0.12, GNOMON.z + 1.42, 0.15);
+}
+
+// backlit figure on the east wall
+const lightboxFace = add(new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.625), MAT.box));
+{
+  const frame = add(shadowed(new THREE.Mesh(worldUV(new THREE.BoxGeometry(0.08, 1.84, 2.74)), MAT.ink)));
+  frame.position.set(-7.96, 2.7, 0.6);
+  lightboxFace.rotation.y = Math.PI / 2; lightboxFace.position.set(-7.915, 2.7, 0.6);
+  lightboxFace.name = 'lightbox'; lightboxFace.userData.tip = 'Click: dim the light box';
+  boxGlow.position.set(-7.3, 2.7, 0.6);
+}
+
+// scale figure: an abstract lathe-turned silhouette, 1.74 m
+{
+  const prof = [[0, 0], [0.21, 0], [0.21, 0.03], [0.13, 0.07], [0.1, 0.5], [0.155, 0.95], [0.17, 1.25], [0.075, 1.42], [0.055, 1.5],
+    [0.09, 1.56], [0.1, 1.64], [0.08, 1.71], [0, 1.74]].map(([r, y]) => new THREE.Vector2(r, y));
+  add(shadowed(new THREE.Mesh(new THREE.LatheGeometry(prof, 40), MAT.ink))).position.set(3.7, 0, 2.7);
+}
+
+/* ---------- 9. simulation: sun, bounce, heliostat, water, light box ---------- */
+const sim = { hour: state.hour, decl: state.decl, tilt: state.tilt };
+const _sun = new THREE.Vector3(), _n = new THREE.Vector3(), _td = new THREE.Vector3(), _c = new THREE.Vector3();
+const mirrorC = new THREE.Vector3(HELIO.pos.x, HELIO.pivotY, HELIO.pos.z);
+const C_LOW = new THREE.Color(0xff8a4a), C_HIGH = new THREE.Color(0xfff2e0);
+const BG_DAY = new THREE.Color(0xefece4), BG_NIGHT = new THREE.Color(0x1c1f25);
+let yawShown = 0, pitchShown = 1.2, yawInit = false;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+function updateWorld(dt) {
+  const k = 1 - Math.exp(-dt * 7);
+  sim.hour += (state.hour - sim.hour) * k;
+  sim.decl += (state.decl - sim.decl) * k;
+  sim.tilt += (state.tilt - sim.tilt) * k;
+  updateLouvers(sim.tilt);
+
+  // --- the sun ---
+  const { alt, az } = sunAngles(sim.hour, sim.decl);
+  sunVector(sim.hour, sim.decl, _sun);
+  const day = sstep(-1, 7, alt / DEG);
+  sun.intensity = 5.2 * day;
+  sun.color.lerpColors(C_LOW, C_HIGH, clamp(alt / DEG / 38, 0, 1));
+  _n.copy(_sun); if (_n.y < 0.03) { _n.y = 0.03; _n.normalize(); }
+  sun.target.position.set(0, 2, 0);
+  sun.position.copy(_n).multiplyScalar(48).add(sun.target.position);
+
+  const T = louverTransmittance(sim.tilt, Math.max(alt, 0.01));
+  scene.environmentIntensity = lerp(0.2, 0.5, day);
+  scene.background.lerpColors(BG_NIGHT, BG_DAY, day);
+
+  // --- first bounce: where do the mid-height rays of each bay land? ---
+  let bx = 0, by = 0, bz = 0;
+  for (const bay of BAYS) {
+    let t = 3 / Math.max(0.05, _sun.y);
+    if (_sun.x > 1e-4) t = Math.min(t, (bay + 7.9) / _sun.x);
+    if (_sun.x < -1e-4) t = Math.min(t, (7.9 - bay) / -_sun.x);
+    bx += bay - _sun.x * t; by += Math.max(0.9, 3 - _sun.y * t); bz += clamp(-5 - _sun.z * t, -4.6, 4.6);
+  }
+  bounce.position.set(bx / BAYS.length, by / BAYS.length, bz / BAYS.length);
+  bounce.target.position.copy(bounce.position).setY(bounce.position.y + 4);
+  bounce.intensity = 17 * day * T * (0.35 + 0.65 * Math.sin(Math.max(alt, 0)));
+
+  // --- heliostat: normal bisects sun and target; it only works when the sun actually reaches it ---
+  let lit = 0;
+  if (_sun.z < -0.02) {
+    const t = (SLAT_Z - mirrorC.z) / _sun.z, x = mirrorC.x + _sun.x * t, y = mirrorC.y + _sun.y * t;
+    if (y > SILL && y < HEAD && BAYS.some((b) => Math.abs(x - b) < BAY_W / 2)) lit = 1;
+  }
+  state.lit += (lit - state.lit) * (1 - Math.exp(-dt * 5));
+  const aim = AIMS[state.mirrorAim].target;
+  _td.copy(aim).sub(mirrorC).normalize();
+  _c.copy(_sun).add(_td);
+  if (_c.lengthSq() > 0.01) {
+    _c.normalize();
+    const yaw = Math.atan2(_c.x, _c.z), pitch = Math.atan2(Math.hypot(_c.x, _c.z), _c.y);
+    if (!yawInit) { yawShown = yaw; pitchShown = pitch; yawInit = true; }
+    let dy = yaw - yawShown; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+    yawShown += dy * k; pitchShown += (pitch - pitchShown) * k;
+    helioYaw.rotation.y = yawShown;
+    helioPitch.rotation.x = pitchShown;
+  }
+  throwLight.position.copy(mirrorC).addScaledVector(_c, 0.12);
+  throwLight.target.position.copy(aim);
+  throwLight.intensity = 70 * day * T * state.lit * Math.max(0, _c.dot(_sun));
+
+  // --- water + light box ---
+  state.ripple *= Math.exp(-dt * 1.1);
+  TEX.waterA.offset.x += dt * (0.018 + state.ripple * 0.12); TEX.waterA.offset.y += dt * 0.011;
+  TEX.waterB.offset.x -= dt * 0.015; TEX.waterB.offset.y += dt * (0.02 + state.ripple * 0.1);
+  const ns = 0.5 + state.ripple * 0.95;
+  MAT.water.normalScale.set(ns, ns);
+  MAT.water2.normalScale.set(ns * 0.8, ns * 0.8);
+  MAT.box.emissiveIntensity += ((state.boxOn ? 1.5 : 0.12) - MAT.box.emissiveIntensity) * k;
+  boxGlow.intensity = 2.2 * (MAT.box.emissiveIntensity / 1.5);
+
+  return { alt, az, day, T };
+}
+
+/* ---------- 10. post-processing ---------- */
+let composer = null;
+try {
+  composer = new EffectComposer(renderer);
+  composer.renderTarget1.samples = 4;
+  composer.renderTarget2.samples = 4;
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.14, 0.55, 1.8));
+  composer.addPass(new OutputPass());
+  composer.setSize(window.innerWidth, window.innerHeight);
+} catch (err) {
+  console.warn('Post-processing unavailable, rendering directly.', err);
+  composer = null;
+}
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = w < 760 ? 58 : 44;
+  camera.updateProjectionMatrix();
+  if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ---------- 11. editorial content ---------- */
+const HERO = { p: [7.3, 2.5, 4.4], t: [-1.6, 1.7, -1.6] };
+const ARTICLES = [
+  {
+    no: '01', ttl: 'Aperture', dek: 'The width of a slat',
+    body: 'A louver is an aperture with a memory of the sun. Each 16-centimetre blade hangs 42 centimetres above the next, but the gap you see from inside is not the gap the sun sees: rays arrive at an angle, so the blade\'s own depth counts against it. Tilt the blades until their angle to the light closes &mdash; about 58&deg; on a March afternoon &mdash; and the bands on the floor thin to threads. Flatten them, and the floor floods.',
+    cite: 'Fig. 2 &mdash; Blade depth vs. pitch',
+    cam: { p: [1.1, 1.75, -0.6], t: [3.0, 2.7, -5.3] }, set: { tilt: 58 }
+  },
+  {
+    no: '02', ttl: 'Reflector', dek: 'Throwing the light back',
+    body: 'A window can only admit; a mirror can redirect. This heliostat obeys one rule: its face bisects the angle between the sun and whatever it is meant to light. Move the hour and it keeps its promise &mdash; the patch it throws stays nailed to the ceiling while the bands on the floor slide away beneath it. When the sun crosses a pier and the mirror falls into shadow, the patch goes out.',
+    cite: 'Fig. 4 &mdash; The bisector rule',
+    cam: { p: [0.2, 1.7, 1.4], t: [3.8, 2.3, -2.6] }, set: { aim: 1, hour: 15.4, season: 1, tilt: 22 }
+  },
+  {
+    no: '03', ttl: 'Declination', dek: 'The seasonal angle',
+    body: 'Twice a year the sun\'s path is identical; in between it swings 47 degrees. In June the noon sun stands 73&deg; above the horizon and the louvers shut it out &mdash; the room becomes an instrument for shade. In December it drops to 27&deg;, and the same window throws light twelve metres across the floor. The brass chart underfoot plots the tip of the gnomon\'s shadow for both solstices and the equinox.',
+    cite: 'Fig. 3 &mdash; Noon altitude at 40&deg;N',
+    cam: { p: [6.4, 5.0, 4.3], t: [-2.2, 0.2, -1.6] }, set: { season: 2, hour: 12.6, tilt: 22 }
+  },
+  {
+    no: '04', ttl: 'Bounce', dek: 'The floor is a second window',
+    body: 'Direct light is only the first half of the story. A sunlit floor is a large, pale, rough reflector: it scatters what it receives back up into the room, and the ceiling &mdash; which never sees the sun at all &mdash; becomes the brightest surface in the picture. As the sun sinks that bounce turns amber and the whole room takes on the colour of the concrete. Watch the ceiling, not the floor, at four in the afternoon.',
+    cite: 'Fig. 5 &mdash; First bounce',
+    cam: { p: [6.6, 0.8, 1.4], t: [-2.5, 1.4, -2.6] }, set: { hour: 16.8, season: 1, tilt: 10 }
+  },
+  {
+    no: '05', ttl: 'Oculus', dek: 'A hole in the roof',
+    body: 'A horizontal aperture behaves nothing like a vertical one. The oculus is indifferent to azimuth &mdash; morning, noon and evening it draws the same disc &mdash; but the disc travels. At the equinox it crosses the floor at roughly one diameter an hour; in June it hugs the floor beneath the opening; in December it leaves the floor entirely and climbs the far wall.',
+    cite: 'Fig. 6 &mdash; Oculus spot',
+    cam: { p: [2.6, 1.5, 3.6], t: [-3.0, 4.6, -2.0] }, set: { season: 0, hour: 11.0, tilt: 22 }
+  }
+];
+
+/* ---------- 12. HUD wiring ---------- */
+const ui = {
+  time: $('time'), timeOut: $('timeOut'), tilt: $('tilt'), tiltOut: $('tiltOut'), altOut: $('altOut'), azOut: $('azOut'),
+  play: $('play'), sound: $('sound'), reset: $('reset'), season: $('season'), rail: $('rail'), railList: $('railList'),
+  railToggle: $('railToggle'), tip: $('tip'), spDot: $('spDot'), spArc: $('spArc')
+};
+const DECL = [23.44 * DEG, 0, -23.44 * DEG];
+let active = -1;
+
+ARTICLES.forEach((a, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'item'; b.setAttribute('aria-expanded', 'false');
+  b.innerHTML = `<span class="row"><span class="no">${a.no}</span><span class="ttl">${a.ttl}</span></span>` +
+    `<span class="dek">${a.dek}</span><span class="body">${a.body}</span><span class="cite">${a.cite}</span>`;
+  b.addEventListener('click', () => selectArticle(i));
+  ui.railList.appendChild(b); a.el = b;
+});
+
+function fmtHour(h) {
+  const tm = Math.round(h * 60), hh = Math.floor(tm / 60), mm = tm % 60;
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+function syncUI() {
+  ui.time.value = state.hour; ui.timeOut.textContent = fmtHour(state.hour);
+  ui.tilt.value = Math.round(state.tilt); ui.tiltOut.textContent = `${Math.round(state.tilt)}°`;
+  ui.play.textContent = state.playing ? 'Pause' : 'Play'; ui.play.classList.toggle('on', state.playing);
+  ui.play.setAttribute('aria-pressed', String(state.playing));
+}
+function setSeason(i) {
+  state.season = i; state.decl = DECL[i];
+  ui.season.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i));
+  let d = '';
+  for (let h = 6; h <= 19.5; h += 0.25) {
+    const a = sunAngles(h, state.decl).alt;
+    if (a <= 0) continue;
+    d += `${d ? 'L' : 'M'}${(4 + (h - 6) / 13.5 * 84).toFixed(1)} ${(30 - 26 * clamp(Math.sin(a) / Math.sin(73.4 * DEG), 0, 1)).toFixed(1)} `;
+  }
+  ui.spArc.setAttribute('d', d);
+}
+function applySet(s) {
+  if (s.hour != null) state.hour = s.hour;
+  if (s.tilt != null) state.tilt = s.tilt;
+  if (s.season != null) setSeason(s.season);
+  if (s.aim != null) state.mirrorAim = s.aim;
+  syncUI();
+}
+function selectArticle(i) {
+  const opening = active !== i;
+  active = opening ? i : -1;
+  ARTICLES.forEach((a, j) => { a.el.classList.toggle('on', j === active); a.el.setAttribute('aria-expanded', String(j === active)); });
+  if (opening) { applySet(ARTICLES[i].set); flyTo(ARTICLES[i].cam.p, ARTICLES[i].cam.t, 2.4); chime(392 * Math.pow(1.122, i), 0.9, 0.1); }
+  else { flyTo(HERO.p, HERO.t, 2.0); chime(294, 0.7, 0.08); }
+  ui.rail.classList.remove('collapsed'); ui.railToggle.textContent = 'Hide';
+}
+
+let tween = null;
+function flyTo(p, t, dur = 2.2) {
+  tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...p), t1: new THREE.Vector3(...t), k: 0, dur };
+  controls.enabled = false;
+}
+
+ui.time.addEventListener('input', () => { state.hour = Number(ui.time.value); state.playing = false; syncUI(); });
+ui.tilt.addEventListener('input', () => { state.tilt = Number(ui.tilt.value); syncUI(); });
+ui.season.querySelectorAll('button').forEach((b, j) => b.addEventListener('click', () => { setSeason(j); chime(523, 0.5, 0.07); }));
+ui.play.addEventListener('click', () => { state.playing = !state.playing; syncUI(); });
+ui.sound.addEventListener('click', () => {
+  initAudio();
+  soundOn = !soundOn;
+  ui.sound.classList.toggle('on', soundOn); ui.sound.setAttribute('aria-pressed', String(soundOn));
+  if (audio) audio.ctx.resume();
+  chime(soundOn ? 659 : 330, 0.6, 0.1);
+});
+ui.reset.addEventListener('click', () => {
+  active = -1;
+  ARTICLES.forEach((a) => { a.el.classList.remove('on'); a.el.setAttribute('aria-expanded', 'false'); });
+  state.playing = false; state.mirrorAim = 0; state.boxOn = 1;
+  applySet({ hour: 15.33, tilt: 22, season: 1 });
+  flyTo(HERO.p, HERO.t, 2.0);
+});
+ui.railToggle.addEventListener('click', () => {
+  const c = ui.rail.classList.toggle('collapsed');
+  ui.railToggle.textContent = c ? 'Show' : 'Hide';
+  ui.railToggle.setAttribute('aria-expanded', String(!c));
+});
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); state.playing = !state.playing; syncUI(); }
+});
+
+/* ---------- 13. sound (Web Audio synthesis) ---------- */
+let audio = null, soundOn = false;
+function initAudio() {
+  if (audio) return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  const ctx = new Ctx(), master = ctx.createGain(), lp = ctx.createBiquadFilter();
+  master.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 0.6;
+  lp.connect(master); master.connect(ctx.destination);
+  [110, 164.81, 220.6, 329.2].forEach((f, i) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = i % 2 ? 'sine' : 'triangle'; o.frequency.value = f; g.gain.value = [0.5, 0.26, 0.18, 0.09][i];
+    o.connect(g); g.connect(lp); o.start();
+  });
+  audio = { ctx, master, lp };
+}
+function chime(freq, dur = 0.6, gain = 0.1) {
+  if (!audio || !soundOn) return;
+  const { ctx, master } = audio, o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+  o.type = 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+function updateAudio(day, alt) {
+  if (!audio) return;
+  const t = audio.ctx.currentTime;
+  audio.master.gain.setTargetAtTime(soundOn ? 0.13 : 0, t, 0.25);
+  audio.lp.frequency.setTargetAtTime(260 + 2400 * day * (0.25 + 0.75 * Math.sin(Math.max(alt, 0))), t, 0.2);
+}
+
+/* ---------- 14. picking ---------- */
+louvers.userData.kind = 'louvers'; helio.userData.kind = 'mirror'; basin.userData.kind = 'basin';
+basin.children.forEach((c) => { c.userData.kind = 'basin'; });
+lightboxFace.userData.kind = 'box';
+const clickables = [louvers, helio, basin, lightboxFace];
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let lastPtr = null, hoverDirty = false, down = null, hover = null;
+
+function pick(cx, cy) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  for (const hit of ray.intersectObjects(clickables, true)) {
+    let o = hit.object;
+    while (o) { if (o.userData && o.userData.kind) return o; o = o.parent; }
+  }
+  return null;
+}
+function act(o) {
+  const k = o.userData.kind;
+  if (k === 'louvers') {
+    const steps = [8, 22, 40, 58, 75];
+    state.tilt = steps[(steps.findIndex((s) => s >= state.tilt - 0.5) + 1) % steps.length];
+    syncUI(); chime(660, 0.35, 0.08);
+  } else if (k === 'mirror') {
+    state.mirrorAim = (state.mirrorAim + 1) % AIMS.length;
+    ui.tip.textContent = `Mirror → ${AIMS[state.mirrorAim].name}`;
+    chime(990, 0.5, 0.08);
+  } else if (k === 'basin') {
+    state.ripple = 1; chime(1318, 1.1, 0.09); setTimeout(() => chime(1760, 0.9, 0.05), 120);
+  } else if (k === 'box') {
+    state.boxOn = state.boxOn ? 0 : 1; chime(state.boxOn ? 784 : 392, 0.4, 0.07);
+  }
+  hoverDirty = true;
+}
+canvas.addEventListener('pointermove', (e) => { lastPtr = { x: e.clientX, y: e.clientY, drag: e.buttons !== 0 }; hoverDirty = true; });
+canvas.addEventListener('pointerleave', () => { lastPtr = null; hoverDirty = true; });
+canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+canvas.addEventListener('pointerup', (e) => {
+  if (!down) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
+  down = null;
+  if (moved < 6 && dt < 600) { const o = pick(e.clientX, e.clientY); if (o) act(o); }
+});
+
+/* ---------- 15. frame loop ---------- */
+const clock = new THREE.Clock();
+const TMIN = new THREE.Vector3(-7.4, 0.2, -4.7), TMAX = new THREE.Vector3(7.4, 5.6, 4.7);
+let first = true;
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, clock.getDelta());
+
+  if (state.playing) {
+    state.hour += dt * 0.55;
+    if (state.hour > 19.5) state.hour = 6;
+    ui.time.value = state.hour; ui.timeOut.textContent = fmtHour(state.hour);
+  }
+  if (tween) {
+    tween.k = Math.min(1, tween.k + dt / tween.dur);
+    const e = ease(tween.k);
+    camera.position.lerpVectors(tween.p0, tween.p1, e);
+    controls.target.lerpVectors(tween.t0, tween.t1, e);
+    camera.lookAt(controls.target);
+    if (tween.k >= 1) { tween = null; controls.enabled = true; controls.update(); }
+  } else {
+    controls.target.clamp(TMIN, TMAX);
+    controls.update();
+    camera.position.set(clamp(camera.position.x, -7.75, 7.75), clamp(camera.position.y, 0.35, 5.72), clamp(camera.position.z, -4.78, 17));
+  }
+
+  const s = updateWorld(dt);
+  ui.altOut.textContent = `${Math.round(s.alt / DEG)}°`;
+  ui.azOut.textContent = `${Math.round(s.az / DEG)}°`;
+  ui.spDot.setAttribute('cx', (4 + (sim.hour - 6) / 13.5 * 84).toFixed(1));
+  ui.spDot.setAttribute('cy', (30 - 26 * clamp(Math.sin(s.alt) / Math.sin(73.4 * DEG), 0, 1)).toFixed(1));
+  updateAudio(s.day, s.alt);
+
+  if (hoverDirty) {
+    hoverDirty = false;
+    hover = lastPtr && !lastPtr.drag ? pick(lastPtr.x, lastPtr.y) : null;
+    canvas.style.cursor = hover ? 'pointer' : 'grab';
+    if (hover) { ui.tip.textContent = hover.userData.tip; ui.tip.style.left = `${lastPtr.x}px`; ui.tip.style.top = `${lastPtr.y}px`; }
+    ui.tip.classList.toggle('show', !!hover);
+  }
+
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  if (first) { first = false; $('veil').classList.add('gone'); }
+}
+
+setSeason(1);
+syncUI();
+updateWorld(0.016);
+frame();
+
+// small console helper: reports how much of the viewport the HUD panels cover
+window.meridian = {
+  state, sim, ARTICLES, camera, controls, renderer,
+  hudCoverage() {
+    let a = 0;
+    for (const el of document.querySelectorAll('.rail, .dock')) { const r = el.getBoundingClientRect(); a += r.width * r.height; }
+    return +(a / (window.innerWidth * window.innerHeight)).toFixed(4);
+  }
+};
+
+</script>
+</body>
+</html>
