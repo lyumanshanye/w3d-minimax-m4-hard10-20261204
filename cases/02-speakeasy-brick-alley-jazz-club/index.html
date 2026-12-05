@@ -1,3 +1,4 @@
+2b56abcf6a92
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -214,7 +215,7 @@ controls.target.set(0, 1.5, 0);
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * PR, innerHeight * PR, { type: THREE.HalfFloatType, samples: 4 }));
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * PR, innerHeight * PR), 0.5, 0.75, 0.86);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * PR, innerHeight * PR), 0.4, 0.6, 0.92);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -506,7 +507,7 @@ const T = {
   brick: buildBrickMaps(),
   brickFace: buildBrickFace(),
   cobble: buildCobbleMaps(),
-  door: buildWoodMaps({ S: 512, planks: 3, base: [0.1, 0.2, 0.17], dark: [0.02, 0.045, 0.04], rough: 0.34, seed: 21 }),
+  door: buildWoodMaps({ S: 512, planks: 3, base: [0.15, 0.29, 0.25], dark: [0.03, 0.065, 0.058], rough: 0.34, seed: 21 }),
   floor: buildWoodMaps({ S: 512, planks: 10, base: [0.5, 0.27, 0.12], dark: [0.16, 0.07, 0.03], rough: 0.26, seed: 33 }),
   dark: buildWoodMaps({ S: 512, planks: 6, base: [0.24, 0.11, 0.05], dark: [0.05, 0.022, 0.012], rough: 0.38, seed: 47 }),
   stage: buildWoodMaps({ S: 512, planks: 12, base: [0.62, 0.38, 0.18], dark: [0.25, 0.12, 0.05], rough: 0.3, seed: 59 }),
@@ -572,7 +573,7 @@ const std = (o) => new THREE.MeshStandardMaterial(o);
 const matBrick = std({ map: T.brick.map, bumpMap: T.brick.bump, bumpScale: 2.4, roughnessMap: T.brick.rough, roughness: 1, metalness: 0 });
 const matBrickFace = std({ map: T.brickFace.map, bumpMap: T.brickFace.bump, bumpScale: 2, roughness: 0.78, metalness: 0 });
 const matBrickEdge = std({ color: 0x2c1713, roughness: 0.92 });
-const matGold = std({ color: 0xe2ad52, metalness: 1, roughness: 0.3, roughnessMap: T.brass.rough, emissive: 0xff8a1e, emissiveIntensity: 0 });
+const matGold = std({ color: 0xe2ad52, metalness: 1, roughness: 0.36, roughnessMap: T.brass.rough, bumpMap: T.brickFace.bump, bumpScale: 1.4, emissive: 0xff8a1e, emissiveIntensity: 0 });
 const matBack = std({ color: 0x08080a, roughness: 1, emissive: 0xffa23e, emissiveIntensity: 0 });
 const matCobble = std({ map: T.cobble.map, bumpMap: T.cobble.bump, bumpScale: 3, roughnessMap: T.cobble.rough, roughness: 1, metalness: 0, envMapIntensity: 1.6 });
 const matConcrete = std({ map: T.concrete.map, bumpMap: T.concrete.bump, bumpScale: 1.2, roughness: 0.9 });
@@ -589,11 +590,11 @@ const matSuit = std({ color: 0x0d0d12, roughness: 0.62 });
 const matSuit2 = std({ color: 0x1a1210, roughness: 0.6 });
 const matSkin = std({ color: 0x8a563a, roughness: 0.62 });
 const matLampGlass = std({ color: 0xffe0b0, emissive: 0xffa040, emissiveIntensity: 2.8, roughness: 0.25, transparent: true, opacity: 0.92 });
-const matBulb = std({ color: 0xfff0d0, emissive: 0xffb45a, emissiveIntensity: 4.2, roughness: 0.3 });
+const matBulb = std({ color: 0xfff0d0, emissive: 0xffb45a, emissiveIntensity: 2.3, roughness: 0.3 });
 const matShade = std({ color: 0x2a1a0c, metalness: 0.7, roughness: 0.38, side: THREE.DoubleSide });
-const matCloth = std({ color: 0xe9dcc2, roughness: 0.92 });
+const matCloth = std({ color: 0xb09c80, roughness: 0.92 });
 const matWax = std({ color: 0xf2e4c6, roughness: 0.6, emissive: 0xff9a40, emissiveIntensity: 0.25 });
-const matFlame = std({ color: 0xfff2c0, emissive: 0xffb648, emissiveIntensity: 6, roughness: 0.4 });
+const matFlame = std({ color: 0xfff2c0, emissive: 0xffb648, emissiveIntensity: 3.2, roughness: 0.4 });
 const matCymbal = std({ color: 0xd9a94a, metalness: 1, roughness: 0.24, side: THREE.DoubleSide });
 const matDrum = std({ color: 0x6a0f14, metalness: 0.35, roughness: 0.28 });
 const matHead = std({ color: 0xe8dcc0, roughness: 0.7 });
@@ -601,7 +602,7 @@ const matIvory = std({ color: 0xf3ecd8, roughness: 0.35 });
 const matEbony = std({ color: 0x0a0a0a, roughness: 0.3 });
 const matPiano = new THREE.MeshPhysicalMaterial({ color: 0x070708, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08 });
 const matBass = new THREE.MeshPhysicalMaterial({ color: 0x5a2208, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.15, map: T.stage.map });
-const matBottle = std({ color: 0xffffff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.86, emissive: 0xff8a30, emissiveIntensity: 0.22 });
+const matBottle = std({ color: 0xffffff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.86, emissive: 0xff8a30, emissiveIntensity: 0.06 });
 
 /* ───────────────────────── geometry helpers ───────────────────────── */
 function scaleUV(geo, su, sv) {
@@ -768,7 +769,7 @@ function buildAlley() {
   const slLight = new THREE.PointLight(0x8fb4ff, 30, 16, 2); slLight.position.set(0.55, 4.3, 0); sl.add(slLight);
 
   // plaque on the fixed wall
-  const plaque = M(new RoundedBoxGeometry(0.56, 0.25, 0.025, 2, 0.01), std({ map: T.plaque, metalness: 0.85, roughness: 0.36 }), 1.98, 1.72, 0.02);
+  const plaque = M(new RoundedBoxGeometry(0.56, 0.25, 0.025, 2, 0.01), std({ map: T.plaque, metalness: 0.85, roughness: 0.36 }), 1.98, 1.5, 0.02);
   alley.add(plaque);
 }
 
@@ -879,9 +880,9 @@ function buildDoor() {
 }
 
 /* ───────────────────────── the lantern ───────────────────────── */
-const lantern = { swing: null, light: null, glass: null, halo: null, base: 26 };
+const lantern = { swing: null, light: null, glass: null, halo: null, base: 15 };
 function buildLantern() {
-  const root = new THREE.Group(); root.position.set(-1.95, 2.9, 0.07); alley.add(root);
+  const root = new THREE.Group(); root.position.set(1.95, 2.9, 0.07); alley.add(root);
   root.add(M(new RoundedBoxGeometry(0.13, 0.24, 0.03, 2, 0.008), matIron));
   root.add(M(tube([[0, 0.02, 0.02], [0, 0.2, 0.14], [0, 0.24, 0.34], [0, 0.16, 0.48], [0, 0.06, 0.52]], 0.014, 32, 8), matIron));
   const sw = new THREE.Group(); sw.position.set(0, 0.06, 0.52); root.add(sw);
@@ -900,7 +901,7 @@ function buildLantern() {
   }
   body.add(M(lathe([[0, -0.4], [0.04, -0.4], [0.085, -0.36], [0.075, -0.34], [0, -0.34]], 20), matIron));
   const halo = glowSprite(0xffa64d, 1.5, 0.55); halo.position.y = -0.21; body.add(halo);
-  const light = new THREE.PointLight(0xffb061, lantern.base, 17, 2);
+  const light = new THREE.PointLight(0xffb061, lantern.base, 12, 2);
   light.position.y = -0.21; light.castShadow = true;
   light.shadow.mapSize.set(1024, 1024); light.shadow.bias = -0.0025; light.shadow.camera.near = 0.12; light.shadow.camera.far = 16;
   body.add(light);
@@ -921,7 +922,7 @@ function buildWeather() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-  rainMesh = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x9bb8e8, transparent: true, opacity: 0.34, depthWrite: false }));
+  rainMesh = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x9bb8e8, transparent: true, opacity: 0.24, depthWrite: false }));
   rainMesh.frustumCulled = false;
   scene.add(rainMesh);
 
@@ -931,7 +932,7 @@ function buildWeather() {
   const sg = new THREE.BufferGeometry();
   sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   sg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-  steam = new THREE.Points(sg, new THREE.PointsMaterial({ map: T.glow, size: 0.75, transparent: true, opacity: 0.5, vertexColors: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+  steam = new THREE.Points(sg, new THREE.PointsMaterial({ map: T.glow, size: 0.42, transparent: true, opacity: 0.5, vertexColors: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
   steam.frustumCulled = false;
   scene.add(steam);
 }
@@ -953,7 +954,7 @@ function updateWeather(dt, t) {
     const s = steamSeed[i];
     const life = (s.p + t * 0.16 * s.s) % 1;
     p.setXYZ(i, 2.25 - life * 0.5 + Math.sin(t * 0.7 + s.d) * 0.08 * life, 0.5 + life * 2.4, 2.9 + Math.cos(s.d + t * 0.3) * 0.25 * life);
-    const a = Math.sin(life * Math.PI) * 0.32;
+    const a = Math.sin(life * Math.PI) * 0.13;
     c.setXYZ(i, a * 0.7, a * 0.78, a * 0.95);
   }
   p.needsUpdate = true; c.needsUpdate = true;
@@ -1035,17 +1036,17 @@ function buildClub() {
     g.computeVertexNormals();
     const m = new THREE.Mesh(scaleUV(g, w, h), matVelvet); m.position.set(x, y, z); m.receiveShadow = true; club.add(m);
   };
-  curtain(9.8, 4.6, 0, 2.75, -19.3, 0, 0.08);
-  curtain(1.6, 4.6, -4.7, 2.75, -14.9, 1.3, 0.07);
-  curtain(1.6, 4.6, 4.7, 2.75, -14.9, 2.1, 0.07);
+  curtain(9.8, 4.6, 0, 2.75, -19.3, 0, 0.13);
+  curtain(1.6, 4.6, -4.7, 2.75, -14.9, 1.3, 0.11);
+  curtain(1.6, 4.6, 4.7, 2.75, -14.9, 2.1, 0.11);
 
   // neon sign
   const sign = new THREE.Group(); sign.position.set(0, 4.02, -11.4); club.add(sign);
   sign.add(M(new THREE.BoxGeometry(3.9, 0.98, 0.08), matIron, 0, 0, -0.05));
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 0.81), std({ color: 0x000000, emissive: 0xffffff, emissiveMap: T.neon, emissiveIntensity: 2.1, roughness: 0.6 }));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 0.81), std({ color: 0x000000, emissive: 0xffffff, emissiveMap: T.neon, emissiveIntensity: 1.15, roughness: 0.6 }));
   face.position.z = 0.0; sign.add(face);
   for (const x of [-1.6, 1.6]) sign.add(M(new THREE.CylinderGeometry(0.01, 0.01, 0.5, 6), matIron, x, 0.72, -0.05));
-  addClubLight(new THREE.PointLight(0xffb060, 9, 7, 2), 9).position.set(0, 3.7, -12.6); club.add(clubLights[clubLights.length - 1].l);
+  addClubLight(new THREE.PointLight(0xffb060, 3.5, 7, 2), 3.5).position.set(0, 3.7, -12.6); club.add(clubLights[clubLights.length - 1].l);
 
   /* — the band — */
   // saxophone
@@ -1164,9 +1165,9 @@ function buildClub() {
     g.add(M(new THREE.CylinderGeometry(0.035, 0.035, 0.14, 12), matWax, 0, 0.82, 0));
     const flame = new THREE.Mesh(lathe([[0, 0], [0.014, 0.012], [0.012, 0.035], [0, 0.06]], 10), matFlame);
     flame.position.y = 0.9; g.add(flame);
-    const halo = glowSprite(0xffb060, 0.55, 0.5); halo.position.y = 0.93; g.add(halo);
+    const halo = glowSprite(0xffb060, 0.5, 0.3); halo.position.y = 0.93; g.add(halo);
     flames.push({ flame, halo, ph: rand() * 6.28 });
-    if (lit) addClubLight(new THREE.PointLight(0xffa550, 5, 4.5, 2), 5).position.set(x, 1.25, z), club.add(clubLights[clubLights.length - 1].l);
+    if (lit) addClubLight(new THREE.PointLight(0xffa550, 1.6, 4.5, 2), 1.6).position.set(x, 1.25, z), club.add(clubLights[clubLights.length - 1].l);
     club.add(g);
     const a0 = rand() * 6.28;
     for (let i = 0; i < n; i++) { const a = a0 + (i / n) * Math.PI * 2; chair(x + Math.cos(a) * 0.78, z + Math.sin(a) * 0.78, a); }
@@ -1180,9 +1181,9 @@ function buildClub() {
     g.add(M(new THREE.CylinderGeometry(0.006, 0.006, 1.8, 6), matIron, 0, 0.9, 0));
     g.add(M(lathe([[0.24, 0], [0.2, 0.08], [0.1, 0.2], [0.03, 0.26], [0, 0.26]], 24), matShade));
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), matBulb); b.position.y = 0.07; g.add(b);
-    const halo = glowSprite(0xffb060, 1.0, 0.32); halo.position.y = 0.05; g.add(halo);
+    const halo = glowSprite(0xffb060, 1.0, 0.18); halo.position.y = 0.05; g.add(halo);
     club.add(g);
-    if (lit) { const l = addClubLight(new THREE.PointLight(0xffb468, 16, 6.5, 2), 16); l.position.set(x, 2.85, z); club.add(l); }
+    if (lit) { const l = addClubLight(new THREE.PointLight(0xffb468, 5.5, 6.5, 2), 5.5); l.position.set(x, 2.85, z); club.add(l); }
   };
   pendant(-2.3, -4.6, true); pendant(2.4, -5.6, true); pendant(0.4, -8.2, true); pendant(-2.6, -11.2, false); pendant(2.4, -11.8, false);
 
@@ -1191,7 +1192,7 @@ function buildClub() {
   club.add(M(boxUV(new THREE.BoxGeometry(0.88, 0.06, 7.4), 0.88, 0.06, 7.4, 0.9), matStageWood, -4.5, 1.08, -7.6));
   club.add(M(tube([[-4.08, 0.22, -4.1], [-4.06, 0.22, -7.6], [-4.08, 0.22, -11.1]], 0.022, 8, 8), matBrass));
   for (let i = 0; i < 3; i++) club.add(M(new THREE.BoxGeometry(0.3, 0.04, 6.6), matWoodDark, -5.33, 1.45 + i * 0.45, -7.6));
-  const mirror = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 1.5), std({ color: 0x2a1608, emissive: 0xff9a3c, emissiveIntensity: 0.5, metalness: 0.6, roughness: 0.2 }));
+  const mirror = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 1.5), std({ color: 0x2a1608, emissive: 0xff9a3c, emissiveIntensity: 0.2, metalness: 0.6, roughness: 0.2 }));
   mirror.rotation.y = Math.PI / 2; mirror.position.set(-5.46, 1.9, -7.6); club.add(mirror);
   const bGeo = lathe([[0, 0], [0.04, 0], [0.042, 0.16], [0.018, 0.24], [0.016, 0.32], [0.02, 0.33], [0, 0.33]], 12);
   const bottles = new THREE.InstancedMesh(bGeo, matBottle, 66);
@@ -1211,16 +1212,16 @@ function buildClub() {
     club.add(M(lathe([[0, 0], [0.16, 0], [0.17, 0.02], [0.03, 0.05], [0.03, 0.68], [0.15, 0.72], [0.16, 0.76], [0, 0.76]], 20), matIron, -3.85, 0, z));
     club.add(M(new THREE.CylinderGeometry(0.165, 0.165, 0.05, 20), matVelvet, -3.85, 0.79, z));
   }
-  const barL = addClubLight(new THREE.PointLight(0xff9a4a, 12, 7, 2), 12); barL.position.set(-4.7, 2.3, -7.6); club.add(barL);
+  const barL = addClubLight(new THREE.PointLight(0xff9a4a, 5, 7, 2), 5); barL.position.set(-4.7, 2.3, -7.6); club.add(barL);
 
   // stage spots + light shafts
   const spot = (x, tx, shadow) => {
-    const s = new THREE.SpotLight(0xffb766, 280, 15, 0.44, 0.75, 2);
+    const s = new THREE.SpotLight(0xffb766, 200, 15, 0.44, 0.75, 2);
     s.position.set(x, 4.6, -12.4); s.target.position.set(tx, 1.3, -17);
     if (shadow) { s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -0.0015; }
-    club.add(s); club.add(s.target); addClubLight(s, 280);
+    club.add(s); club.add(s.target); addClubLight(s, 200);
     const dir = new THREE.Vector3().subVectors(s.target.position, s.position), len = dir.length();
-    const cg = new THREE.ConeGeometry(Math.tan(0.4) * len, len, 36, 1, true);
+    const cg = new THREE.ConeGeometry(Math.tan(0.3) * len, len, 36, 1, true);
     const cone = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ map: T.cone, color: 0xffc27a, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     cone.position.copy(s.position).addScaledVector(dir, 0.5);
     cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize().negate());
@@ -1228,7 +1229,7 @@ function buildClub() {
     club.add(cone); anim.cones.push(cone);
   };
   spot(-2.4, -0.6, true); spot(2.4, 1.0, false);
-  const footL = addClubLight(new THREE.PointLight(0xffa24a, 22, 8, 2), 22); footL.position.set(0, 0.9, -14.4); club.add(footL);
+  const footL = addClubLight(new THREE.PointLight(0xffa24a, 10, 8, 2), 10); footL.position.set(0, 0.9, -14.4); club.add(footL);
 
   // dust motes
   const DN = 260;
@@ -1249,8 +1250,8 @@ function buildClub() {
 const lights = {};
 const fx = {};
 function buildLights() {
-  const hemi = new THREE.HemisphereLight(0x5f7fb8, 0x0a0a10, 0.28); scene.add(hemi); lights.hemi = hemi;
-  const moon = new THREE.DirectionalLight(0x7f9fd8, 0.9);
+  const hemi = new THREE.HemisphereLight(0x4a6cc0, 0x08080e, 0.22); scene.add(hemi); lights.hemi = hemi;
+  const moon = new THREE.DirectionalLight(0x6c92e0, 1.15);
   moon.position.set(1.6, 14, 12); moon.target.position.set(0, 0, 2.5);
   moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
   Object.assign(moon.shadow.camera, { left: -7, right: 7, top: 9, bottom: -9, near: 1, far: 34 });
@@ -1491,11 +1492,11 @@ function pulseDot(i, cls) {
 const CAMS = {
   alley: { p: V(1.25, 1.55, 6.4), t: V(0, 1.5, 0), mode: 'out', label: 'Alley' },
   door: { p: V(0.4, 1.55, 2.7), t: V(0.1, 1.45, 0), mode: 'out', label: 'Door' },
-  lantern: { p: V(-1.34, 2.2, 3.04), t: V(-1.9, 2.6, 0.3), mode: 'out', label: 'Lantern' },
+  lantern: { p: V(1.34, 2.2, 3.04), t: V(1.9, 2.6, 0.3), mode: 'out', label: 'Lantern' },
   low: { p: V(-0.8, 0.55, 3.8), t: V(0.1, 1.3, 0), mode: 'out', label: 'Low' },
   threshold: { p: V(0, 1.65, -3.2), t: V(0, 1.5, -11), mode: 'club', label: 'Threshold' },
   stage: { p: V(0.6, 1.6, -10.5), t: V(0.3, 1.55, -17), mode: 'club', label: 'Stage' },
-  bar: { p: V(-4.0, 1.6, -4.5), t: V(-5.3, 1.5, -8.5), mode: 'club', label: 'Bar' },
+  bar: { p: V(-2.6, 1.65, -3.6), t: V(-5.0, 1.4, -8.0), mode: 'club', label: 'Bar' },
   table: { p: V(2.9, 1.3, -4.3), t: V(2.4, 0.9, -5.5), mode: 'club', label: 'Table' },
 };
 const camsEl = $('cams');
@@ -1623,7 +1624,7 @@ function unlock() {
   setTimeout(() => Snd.shimmer(), 500);
   setTimeout(() => Snd.creak(), 1500);
   tween(BRICK_TOTAL, (k) => { state.brickClock = k * BRICK_TOTAL; state.brickDirty = true; }, { ease: lin });
-  tween(1.6, (k) => { state.backGlow = k * 2.2; }, { delay: 0.3 });
+  tween(1.6, (k) => { state.backGlow = k * 1.5; }, { delay: 0.3 });
   tween(0.45, (k) => { state.handle = k; }, { delay: 1.3 });
   tween(2.0, (k) => { state.door = k; }, { delay: 1.7 });
   tween(3.4, (k) => { state.reveal = k; }, { delay: 1.5 });
@@ -1647,7 +1648,7 @@ function lockUp() {
   tween(2.0, (k) => { state.door = 1 - k; }, { delay: 2.7 });
   tween(2.6, (k) => { state.reveal = 1 - k; }, { delay: 1.6 });
   tween(2.2, (k) => { state.brickClock = (1 - k) * BRICK_TOTAL; state.brickDirty = true; }, { delay: 1.2, ease: lin });
-  tween(1.4, (k) => { state.backGlow = (1 - k) * 2.2; }, { delay: 2.2 });
+  tween(1.4, (k) => { state.backGlow = (1 - k) * 1.5; }, { delay: 2.2 });
   tween(0.4, (k) => { state.peep = 1 - k; });
   $('doorRange').value = 100;
   toast('The band plays on, behind the wall.', 2600);
@@ -1744,7 +1745,7 @@ function update(dt, t) {
   doorFX.peepLight.intensity = state.peep * 1.1;
 
   // bricks
-  matGold.emissiveIntensity = r * 1.15;
+  matGold.emissiveIntensity = r * 0.32;
   matBack.emissiveIntensity = state.backGlow;
 
   // lantern
@@ -1758,13 +1759,13 @@ function update(dt, t) {
   lantern.swing.rotation.x = Math.sin(t * 0.7 + 1) * 0.04;
 
   // mood
-  lights.moon.intensity = 0.9 * (1 - 0.55 * r);
-  lights.hemi.intensity = 0.28 * (1 - 0.35 * r);
+  lights.moon.intensity = 1.15 * (1 - 0.55 * r);
+  lights.hemi.intensity = 0.22 * (1 - 0.35 * r);
   lights.hemi.color.setRGB(lerp(0.37, 0.9, r), lerp(0.5, 0.6, r), lerp(0.72, 0.35, r));
   const open = smooth(0, 1, door);
-  lights.spill.intensity = 320 * open * (0.25 + 0.75 * r);
-  lights.doorFill.intensity = 16 * open;
-  fx.spill.material.opacity = 0.6 * open;
+  lights.spill.intensity = 210 * open * (0.25 + 0.75 * r);
+  lights.doorFill.intensity = 9 * open;
+  fx.spill.material.opacity = 0.42 * open;
   const beatPhase = (t / Snd.beatDur) % 1;
   const pulse = Snd.musicOn ? Math.exp(-beatPhase * 4) : 0.5 + 0.5 * Math.sin(t * 1.4);
   fx.under.material.opacity = (0.14 + 0.22 * pulse) * (1 - open);
@@ -1772,11 +1773,11 @@ function update(dt, t) {
   scene.background.copy(scene.fog.color);
   scene.fog.density = lerp(0.052, 0.03, r);
   scene.environmentIntensity = lerp(0.14, 0.5, r);
-  bloom.strength = lerp(0.5, 0.72, r);
-  renderer.toneMappingExposure = lerp(1.0, 1.12, r);
+  bloom.strength = lerp(0.38, 0.42, r);
+  renderer.toneMappingExposure = lerp(1.0, 1.02, r);
   for (const c of clubLights) c.l.intensity = c.base * (0.02 + 0.98 * r);
-  for (const c of anim.cones) c.material.opacity = 0.02 + 0.18 * r;
-  anim.dust.material.opacity = 0.7 * r;
+  for (const c of anim.cones) c.material.opacity = 0.01 + 0.065 * r;
+  anim.dust.material.opacity = 0.5 * r;
 
   // knock ripple
   if (fx.ringT !== undefined && fx.ringT < 1) {
@@ -1802,7 +1803,7 @@ function update(dt, t) {
   for (const fl of flames) {
     const k = 1 + 0.22 * Math.sin(t * 13 + fl.ph) + 0.1 * Math.sin(t * 31 + fl.ph * 2);
     fl.flame.scale.set(1, k, 1);
-    fl.halo.material.opacity = 0.42 + 0.14 * Math.sin(t * 9 + fl.ph);
+    fl.halo.material.opacity = 0.24 + 0.08 * Math.sin(t * 9 + fl.ph);
   }
 
   // dust motes
