@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gatun Locks — Panama Canal · Interactive 3D</title>
+<style>
+  :root{
+    --ink:#e9eef0; --dim:#9fb0b6; --line:rgba(255,255,255,.11);
+    --glass:rgba(12,19,23,.62); --accent:#f2b441; --water:#4fc3d9;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0a1013;color:var(--ink);
+    font:12px/1.35 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  #scene{position:fixed;inset:0;width:100vw;height:100vh;display:block;outline:none}
+  .panel{position:fixed;z-index:5;background:var(--glass);border:1px solid var(--line);
+    border-radius:10px;backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 10px 40px rgba(0,0,0,.45)}
+  #rail{top:12px;left:12px;width:236px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+  #rail header{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid var(--line)}
+  #rail h1{font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin:0;font-weight:600;flex:1}
+  #rail h1 small{display:block;font-size:9.5px;letter-spacing:.08em;color:var(--dim);font-weight:400;text-transform:none}
+  #rail .body{padding:9px 10px 10px;overflow:auto;scrollbar-width:thin}
+  #rail.collapsed .body{display:none}
+  #rail.collapsed{border-bottom-color:transparent}
+  button{font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);
+    border-radius:6px;padding:5px 7px;cursor:pointer;transition:background .15s,border-color .15s}
+  button:hover{background:rgba(255,255,255,.13)}
+  button.on{background:rgba(242,180,65,.18);border-color:rgba(242,180,65,.55);color:#ffe2a6}
+  #railToggle{width:22px;height:22px;padding:0;line-height:1}
+  .row{display:flex;gap:5px;margin-bottom:8px}
+  .row button{flex:1}
+  .lbl{display:flex;justify-content:space-between;font-size:9.5px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--dim);margin:9px 0 4px}
+  .lbl span{color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+  input[type=range]{width:100%;height:14px;margin:0;accent-color:var(--accent);cursor:pointer}
+  #phases{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  #phases button{width:100%;text-align:left;display:flex;gap:6px;align-items:center;padding:3.5px 6px;
+    border-color:transparent;background:transparent;font-size:11px;color:var(--dim)}
+  #phases button i{font-style:normal;width:15px;color:#6d7f86;font-variant-numeric:tabular-nums}
+  #phases button:hover{background:rgba(255,255,255,.07);color:var(--ink)}
+  #phases button.on{background:rgba(242,180,65,.14);color:#ffe2a6;border-color:rgba(242,180,65,.35)}
+  #phases button.on i{color:var(--accent)}
+  #cams{display:flex;flex-wrap:wrap;gap:4px}
+  #cams button{font-size:10.5px;padding:3.5px 6px}
+  #info{margin-top:9px;padding-top:8px;border-top:1px solid var(--line);color:var(--dim);min-height:34px}
+  #info b{color:var(--ink);font-weight:600;display:block;margin-bottom:2px}
+  #tele{top:12px;right:12px;width:214px;padding:9px 10px 10px}
+  #tele h2{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);
+    margin:0 0 6px;font-weight:600;display:flex;justify-content:space-between}
+  #tele h2 em{font-style:normal;color:var(--accent)}
+  .lane{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .lane>div{border:1px solid var(--line);border-radius:7px;padding:6px 6px 5px}
+  .lane h3{font-size:9px;letter-spacing:.1em;text-transform:uppercase;margin:0 0 5px;color:var(--dim);font-weight:600}
+  .bars{display:flex;gap:5px;align-items:flex-end;height:46px}
+  .bar{flex:1;position:relative;height:100%;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+  .bar u{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#7fdcee,#1c6f86);
+    transition:height .1s linear;text-decoration:none}
+  .bar b{position:absolute;inset:auto 0 1px 0;text-align:center;font-size:9px;font-weight:600;
+    color:#fff;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
+  .bars small{writing-mode:vertical-rl;font-size:8px;color:#6d7f86;letter-spacing:.08em}
+  .kv{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:11px;margin-top:2px}
+  .kv span{color:var(--dim)}
+  .kv b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+  .gate{display:flex;gap:3px;margin-top:5px}
+  .gate i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+  .gate i u{display:block;height:100%;background:var(--accent)}
+  #tele hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+  #hint{position:fixed;z-index:4;left:50%;bottom:12px;transform:translateX(-50%);
+    font-size:10.5px;color:#c9d6da;background:rgba(12,19,23,.5);border:1px solid var(--line);
+    padding:5px 11px;border-radius:99px;backdrop-filter:blur(10px);pointer-events:none;white-space:nowrap}
+  #hint b{color:var(--accent);font-weight:600}
+  #boot{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#0a1013;
+    color:var(--dim);letter-spacing:.2em;text-transform:uppercase;font-size:11px;transition:opacity .6s}
+  #boot.done{opacity:0;pointer-events:none}
+  @media (max-width:820px){
+    #tele{width:168px} #rail{width:204px} #hint{display:none}
+  }
+  @media (max-width:560px){ #tele{display:none} }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene" tabindex="0" aria-label="3D view of the Gatun Locks"></canvas>
+
+<aside id="rail" class="panel">
+  <header>
+    <h1>Gatun Locks<small>Panama Canal · 3-step staircase</small></h1>
+    <button id="railToggle" title="Collapse panel" aria-label="Collapse panel">–</button>
+  </header>
+  <div class="body">
+    <div class="row">
+      <button id="btnPlay" class="on" title="Play / pause (space)">Pause</button>
+      <button id="btnStep" title="Next phase">Next ›</button>
+      <button id="btnAudio" title="Synthesised lock ambience">Sound</button>
+    </div>
+    <div class="lbl">Timeline <span id="tClock">00:00</span></div>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Timeline scrubber">
+    <div class="lbl">Speed <span id="spdVal">1.0×</span></div>
+    <input id="speed" type="range" min="0.25" max="4" step="0.25" value="1" aria-label="Simulation speed">
+    <div class="lbl">Lock phases</div>
+    <ol id="phases"></ol>
+    <div class="lbl">Camera</div>
+    <div id="cams"></div>
+    <div id="info">Click a chamber, gate, mule or the ship in 3D to inspect it.</div>
+  </div>
+</aside>
+
+<aside id="tele" class="panel" aria-label="Water level telemetry">
+  <h2>Telemetry <em id="tPhase">—</em></h2>
+  <div class="lane">
+    <div><h3>Lane A · ascending</h3><div class="bars" id="barsA"></div></div>
+    <div><h3>Lane B · descending</h3><div class="bars" id="barsB"></div></div>
+  </div>
+  <div class="lbl" style="margin-top:0">Miter gates <span id="tGate">closed</span></div>
+  <div class="gate" id="gateA"><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i></div>
+  <div class="gate" id="gateB"><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i></div>
+  <hr>
+  <div class="kv">
+    <span>Ship elevation</span><b id="tElev">0.0 m</b>
+    <span>Fill / drain rate</span><b id="tFlow">0 m³/s</b>
+    <span>Mule traction</span><b id="tForce">0 kN</b>
+    <span>Ship speed</span><b id="tSpeed">0.0 kn</b>
+    <span>Lake / sea</span><b>26.0 / 0.0 m</b>
+  </div>
+</aside>
+
+<div id="hint"><b>Drag</b> orbit · <b>scroll</b> zoom · <b>right-drag</b> pan · <b>click</b> inspect</div>
+<div id="boot">Filling the locks…</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// ───────────────────────── constants (1 unit ≈ 3 m) ─────────────────────────
+const L = 100;                 // chamber length
+const W = 28;                  // chamber width
+const CW = 14;                 // centre wall thickness
+const OW = 10;                 // outer wall thickness
+const LANE_Z = [W / 2 + CW / 2, -(W / 2 + CW / 2)];
+const LOW = [0, 9, 18];        // low water level of chamber 1..3
+const HIGH = [9, 18, 26];      // high water level
+const FLOOR = [-6, 3, 12];     // chamber floors
+const TOP = [12, 21, 30];      // wall top beside chamber
+const SEA = 0, LAKE = 26, SEA_FLOOR = -6, LAKE_FLOOR = 20;
+const X0 = -130, X1 = 430;     // extent of lock walls
+const GATE_X = [0, L, 2 * L, 3 * L];
+const SHIP_X = [-70, L / 2, L * 1.5, L * 2.5, 390];
+const GATE_H = 18;
+const MITER = THREE.MathUtils.degToRad(70); // leaf angle when closed
+
+const clamp = THREE.MathUtils.clamp;
+const lerp = THREE.MathUtils.lerp;
+const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const ease = (t) => { t = clamp(t, 0, 1); return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+
+// wall-top profile (stepped with mule ramps at the chamber boundaries)
+const PROFILE = [[X0, 12], [86, 12], [114, 21], [186, 21], [214, 30], [X1, 30]];
+function wallTop(x) {
+  if (x <= PROFILE[0][0]) return PROFILE[0][1];
+  for (let i = 1; i < PROFILE.length; i++) {
+    const [x0, y0] = PROFILE[i - 1], [x1, y1] = PROFILE[i];
+    if (x <= x1) return lerp(y0, y1, (x - x0) / (x1 - x0));
+  }
+  return PROFILE[PROFILE.length - 1][1];
+}
+function wallSlope(x) { return Math.atan2(wallTop(x + 2) - wallTop(x - 2), 4); }
+
+// ───────────────────────── renderer / scene / camera ─────────────────────────
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xa9c3cf, 520, 1700);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.72;
+
+const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.5, 4000);
+camera.position.set(-8, 78, 168);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.maxPolarAngle = Math.PI * 0.492;
+controls.minDistance = 14;
+controls.maxDistance = 620;
+controls.target.set(112, 9, 4);
+controls.update();
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.22, 0.7, 0.92);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ───────────────────────── sky dome + lighting ─────────────────────────
+{
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(2600, 48, 24),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { sunDir: { value: new THREE.Vector3(-0.45, 0.52, 0.72).normalize() } },
+      vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: `varying vec3 vDir; uniform vec3 sunDir;
+        void main(){
+          vec3 d = normalize(vDir);
+          float h = clamp(d.y*0.5+0.5, 0.0, 1.0);
+          vec3 col = mix(vec3(0.80,0.86,0.88), vec3(0.30,0.52,0.80), smoothstep(0.48,0.86,h));
+          col = mix(vec3(0.62,0.70,0.74), col, smoothstep(0.42,0.52,h));
+          float s = max(dot(d, sunDir), 0.0);
+          col += vec3(1.0,0.86,0.62) * pow(s, 24.0) * 0.35;
+          col += vec3(1.0,0.95,0.85) * pow(s, 900.0) * 3.0;
+          // soft cloud bands
+          float c = sin(d.x*9.0 + d.z*4.0) * sin(d.z*11.0 - d.x*3.0) * smoothstep(0.02,0.3,d.y);
+          col = mix(col, vec3(0.95,0.96,0.97), smoothstep(0.35,0.9,c)*0.35);
+          gl_FragColor = vec4(col, 1.0);
+        }`
+    })
+  );
+  sky.name = 'sky';
+  scene.add(sky);
+}
+
+const sun = new THREE.DirectionalLight(0xfff1dc, 3.1);
+sun.position.set(-150, 190, 210);
+sun.target.position.set(150, 0, 0);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -330; sun.shadow.camera.right = 330;
+sun.shadow.camera.top = 190; sun.shadow.camera.bottom = -190;
+sun.shadow.camera.near = 20; sun.shadow.camera.far = 760;
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.35;
+scene.add(sun, sun.target);
+scene.add(new THREE.HemisphereLight(0xbcd9ff, 0x4a4636, 0.55));
+const fill = new THREE.DirectionalLight(0x9fc8ff, 0.5);
+fill.position.set(220, 90, -240);
+scene.add(fill);
+
+// ───────────────────────── procedural textures ─────────────────────────
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function tex(canvas, { srgb = true, rep = [1, 1], aniso = 8 } = {}) {
+  const t = new THREE.CanvasTexture(canvas);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rep[0], rep[1]);
+  t.anisotropy = aniso;
+  return t;
+}
+// value-noise field (tileable) sampled into a Float32Array
+function noiseField(size, octaves, seed) {
+  const out = new Float32Array(size * size), r = rng(seed);
+  for (let o = 0; o < octaves; o++) {
+    const cells = 4 << o, grid = new Float32Array(cells * cells);
+    for (let i = 0; i < grid.length; i++) grid[i] = r();
+    const amp = Math.pow(0.55, o);
+    for (let y = 0; y < size; y++) {
+      const fy = (y / size) * cells, y0 = Math.floor(fy), ty = smooth(fy - y0);
+      for (let x = 0; x < size; x++) {
+        const fx = (x / size) * cells, x0 = Math.floor(fx), tx = smooth(fx - x0);
+        const a = grid[(y0 % cells) * cells + (x0 % cells)], b = grid[(y0 % cells) * cells + ((x0 + 1) % cells)];
+        const c = grid[((y0 + 1) % cells) * cells + (x0 % cells)], d = grid[((y0 + 1) % cells) * cells + ((x0 + 1) % cells)];
+        out[y * size + x] += lerp(lerp(a, b, tx), lerp(c, d, tx), ty) * amp;
+      }
+    }
+  }
+  let max = 0; for (let i = 0; i < out.length; i++) max = Math.max(max, out[i]);
+  for (let i = 0; i < out.length; i++) out[i] /= max;
+  return out;
+}
+// height field -> tangent-space normal map canvas
+function normalFromHeight(field, size, strength) {
+  const c = makeCanvas(size, size), ctx = c.getContext('2d'), img = ctx.createImageData(size, size);
+  const at = (x, y) => field[((y + size) % size) * size + ((x + size) % size)];
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const dx = (at(x + 1, y) - at(x - 1, y)) * strength, dy = (at(x, y + 1) - at(x, y - 1)) * strength;
+    const l = Math.hypot(dx, dy, 1), i = (y * size + x) * 4;
+    img.data[i] = (-dx / l * .5 + .5) * 255; img.data[i + 1] = (-dy / l * .5 + .5) * 255;
+    img.data[i + 2] = (1 / l * .5 + .5) * 255; img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+function fieldToCanvas(field, size, colorFn) {
+  const c = makeCanvas(size, size), ctx = c.getContext('2d'), img = ctx.createImageData(size, size);
+  for (let i = 0; i < field.length; i++) { const [r, g, b] = colorFn(field[i], i); img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = 255; }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+const N512 = 512;
+const TEX = {};
+{
+  // weathered lock concrete: board-formed lifts, stains, aggregate speckle
+  const f1 = noiseField(N512, 6, 11), f2 = noiseField(N512, 4, 29);
+  const c = fieldToCanvas(f1, N512, (v, i) => {
+    const stain = f2[i], lift = (Math.floor((i / N512) / 64) % 2) ? 4 : -3;
+    const base = 118 + (v - .5) * 62 + lift + (stain > .62 ? -(stain - .62) * 130 : 0);
+    return [base + 6, base + 3, base - 6];
+  });
+  const ctx = c.getContext('2d'), r = rng(5);
+  ctx.globalAlpha = .16; ctx.strokeStyle = '#3b3a36'; ctx.lineWidth = 1.5;
+  for (let y = 0; y < N512; y += 64) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(N512, y + .5); ctx.stroke(); }
+  ctx.globalAlpha = .1; ctx.strokeStyle = '#2c2b28';
+  for (let x = 0; x < N512; x += 128) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, N512); ctx.stroke(); }
+  for (let i = 0; i < 2600; i++) { ctx.globalAlpha = .05 + r() * .12; ctx.fillStyle = r() > .5 ? '#1e1e1c' : '#d9d4c8'; ctx.fillRect(r() * N512, r() * N512, 1 + r() * 2, 1 + r() * 2); }
+  ctx.globalAlpha = .12; ctx.fillStyle = '#2f3a22';
+  for (let i = 0; i < 26; i++) { const x = r() * N512, w = 6 + r() * 26; ctx.fillRect(x, 0, w, N512); }
+  ctx.globalAlpha = 1;
+  TEX.concrete = tex(c, { rep: [1 / 26, 1 / 26] });
+  TEX.concreteBump = tex(normalFromHeight(f1, N512, 5.5), { srgb: false, rep: [1 / 26, 1 / 26] });
+
+  // wall-top walkway: lighter broom-finished slab with joints
+  const f3 = noiseField(N512, 5, 71);
+  const d = fieldToCanvas(f3, N512, (v) => { const b = 150 + (v - .5) * 46; return [b + 2, b, b - 5]; });
+  const dx = d.getContext('2d'); dx.globalAlpha = .22; dx.strokeStyle = '#4a4740'; dx.lineWidth = 2;
+  for (let i = 0; i <= N512; i += 128) { dx.beginPath(); dx.moveTo(i, 0); dx.lineTo(i, N512); dx.moveTo(0, i); dx.lineTo(N512, i); dx.stroke(); }
+  TEX.walk = tex(d, { rep: [1 / 18, 1 / 18] });
+
+  // painted riveted steel for the miter gates
+  const f4 = noiseField(N512, 5, 131);
+  const e = fieldToCanvas(f4, N512, (v) => { const b = 52 + (v - .5) * 34; return [b * .72, b * .86, b * .88]; });
+  const ex = e.getContext('2d'), er = rng(9);
+  for (let y = 0; y < N512; y += 64) {
+    ex.globalAlpha = .5; ex.fillStyle = '#16201f'; ex.fillRect(0, y, N512, 3);
+    ex.globalAlpha = .16; ex.fillStyle = '#c9dcd8'; ex.fillRect(0, y + 3, N512, 2);
+    for (let x = 8; x < N512; x += 16) {
+      ex.globalAlpha = .55; ex.fillStyle = '#0f1716'; ex.beginPath(); ex.arc(x, y + 11, 3.1, 0, 7); ex.fill();
+      ex.globalAlpha = .35; ex.fillStyle = '#b7cbc7'; ex.beginPath(); ex.arc(x - .8, y + 10.2, 1.2, 0, 7); ex.fill();
+    }
+  }
+  for (let i = 0; i < 160; i++) { // rust streaks
+    ex.globalAlpha = .1 + er() * .16; ex.fillStyle = '#7a4320';
+    ex.fillRect(er() * N512, er() * N512, 1 + er() * 3, 14 + er() * 60);
+  }
+  ex.globalAlpha = 1;
+  TEX.steel = tex(e, { rep: [1 / 6, 1 / 6] });
+  const f5 = noiseField(N512, 3, 17);
+  TEX.steelBump = tex(normalFromHeight(f5, N512, 3.0), { srgb: false, rep: [1 / 6, 1 / 6] });
+
+  // tropical grass / earth
+  const f6 = noiseField(N512, 7, 301), f7 = noiseField(N512, 4, 302);
+  TEX.grass = tex(fieldToCanvas(f6, N512, (v, i) => {
+    const dry = f7[i];
+    return [38 + v * 52 + dry * 30, 78 + v * 70 + dry * 14, 26 + v * 30];
+  }), { rep: [1 / 40, 1 / 40] });
+  TEX.grassBump = tex(normalFromHeight(f6, N512, 4.0), { srgb: false, rep: [1 / 40, 1 / 40] });
+
+  // water: two ripple normal maps + a foam/turbulence mask
+  const w1 = noiseField(N512, 6, 901), w2 = noiseField(N512, 5, 902);
+  TEX.waterN1 = tex(normalFromHeight(w1, N512, 7.0), { srgb: false, rep: [1, 1] });
+  TEX.waterN2 = tex(normalFromHeight(w2, N512, 5.0), { srgb: false, rep: [1, 1] });
+  const foam = makeCanvas(N512, N512), fx = foam.getContext('2d'), img = fx.createImageData(N512, N512);
+  for (let i = 0; i < w1.length; i++) {
+    const v = clamp((w1[i] * .6 + w2[i] * .55 - .62) * 4.2, 0, 1);
+    img.data[i * 4] = 235; img.data[i * 4 + 1] = 248; img.data[i * 4 + 2] = 250; img.data[i * 4 + 3] = v * 255;
+  }
+  fx.putImageData(img, 0, 0);
+  TEX.foam = tex(foam, { rep: [1, 1] });
+
+  // corrugated container siding (white; tinted per instance)
+  const cc = makeCanvas(256, 256), cx = cc.getContext('2d');
+  for (let x = 0; x < 256; x++) {
+    const s = Math.sin((x / 256) * Math.PI * 2 * 16);
+    const v = 205 + s * 34; cx.fillStyle = `rgb(${v},${v},${v})`; cx.fillRect(x, 0, 1, 256);
+  }
+  cx.globalAlpha = .5; cx.fillStyle = '#7d7d7d'; cx.fillRect(0, 0, 256, 8); cx.fillRect(0, 248, 256, 8);
+  cx.fillRect(0, 0, 6, 256); cx.fillRect(250, 0, 6, 256);
+  cx.globalAlpha = .16; cx.fillStyle = '#3a2a1c';
+  const cr = rng(77); for (let i = 0; i < 40; i++) cx.fillRect(cr() * 256, cr() * 256, 2 + cr() * 5, 6 + cr() * 30);
+  TEX.container = tex(cc);
+  const ch = new Float32Array(256 * 256);
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) ch[y * 256 + x] = Math.sin((x / 256) * Math.PI * 2 * 16);
+  TEX.containerN = tex(normalFromHeight(ch, 256, 1.6), { srgb: false });
+
+  // ship hull paint with plate seams and boot-topping grime
+  const hf = noiseField(N512, 5, 555);
+  const hc = fieldToCanvas(hf, N512, (v) => { const b = 190 + (v - .5) * 60; return [b, b, b]; });
+  const hx = hc.getContext('2d'); hx.globalAlpha = .25; hx.strokeStyle = '#3c3c3c'; hx.lineWidth = 1;
+  for (let y = 0; y < N512; y += 32) { hx.beginPath(); hx.moveTo(0, y + .5); hx.lineTo(N512, y + .5); hx.stroke(); }
+  for (let x = 0; x < N512; x += 64) { hx.beginPath(); hx.moveTo(x + .5, 0); hx.lineTo(x + .5, N512); hx.stroke(); }
+  hx.globalAlpha = .14; hx.fillStyle = '#5b3a1e';
+  const hr = rng(31); for (let i = 0; i < 70; i++) hx.fillRect(hr() * N512, hr() * N512, 1 + hr() * 3, 20 + hr() * 80);
+  TEX.hull = tex(hc, { rep: [1 / 14, 1 / 14] });
+
+  // timber decking / fenders
+  const wd = makeCanvas(256, 256), wx = wd.getContext('2d'), wr = rng(404);
+  for (let i = 0; i < 16; i++) {
+    const y = i * 16, b = 96 + wr() * 40;
+    wx.fillStyle = `rgb(${b + 34},${b + 12},${b - 24})`; wx.fillRect(0, y, 256, 15);
+    wx.fillStyle = 'rgba(30,18,8,.55)'; wx.fillRect(0, y + 15, 256, 1);
+    wx.strokeStyle = 'rgba(40,24,10,.25)';
+    for (let k = 0; k < 5; k++) { wx.beginPath(); const yy = y + 2 + wr() * 11; wx.moveTo(0, yy); wx.bezierCurveTo(80, yy + wr() * 3, 170, yy - wr() * 3, 256, yy); wx.stroke(); }
+  }
+  TEX.wood = tex(wd, { rep: [1 / 6, 1 / 6] });
+
+  // yellow safety paint with chevrons for the mules
+  const yc = makeCanvas(256, 256), yx = yc.getContext('2d');
+  yx.fillStyle = '#e0a21c'; yx.fillRect(0, 0, 256, 256);
+  yx.fillStyle = '#1b1b1b';
+  for (let i = -256; i < 512; i += 64) { yx.beginPath(); yx.moveTo(i, 256); yx.lineTo(i + 32, 256); yx.lineTo(i + 288, 0); yx.lineTo(i + 256, 0); yx.fill(); }
+  yx.globalAlpha = .35; yx.fillStyle = '#5a3d12';
+  const yr = rng(88); for (let i = 0; i < 90; i++) yx.fillRect(yr() * 256, yr() * 256, 1 + yr() * 4, 2 + yr() * 10);
+  TEX.hazard = tex(yc, { rep: [1, 1] });
+}
+
+// canvas label sprite (in-world signage)
+function labelSprite(text, { color = '#f4f7f8', bg = 'rgba(10,16,19,.72)', scale = 26 } = {}) {
+  const c = makeCanvas(512, 128), ctx = c.getContext('2d');
+  ctx.font = '600 44px ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif';
+  const tw = Math.min(470, ctx.measureText(text).width + 56);
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect((512 - tw) / 2, 26, tw, 76, 16); ctx.fill();
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 256, 66, 470);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true, fog: false }));
+  s.scale.set(scale, scale / 4, 1);
+  return s;
+}
+
+// ───────────────────────── shared materials ─────────────────────────
+const MAT = {
+  concrete: new THREE.MeshStandardMaterial({ map: TEX.concrete, normalMap: TEX.concreteBump, normalScale: new THREE.Vector2(.8, .8), roughness: .93, metalness: 0 }),
+  walk: new THREE.MeshStandardMaterial({ map: TEX.walk, roughness: .9, metalness: 0 }),
+  steel: new THREE.MeshStandardMaterial({ map: TEX.steel, normalMap: TEX.steelBump, roughness: .52, metalness: .65 }),
+  darkSteel: new THREE.MeshStandardMaterial({ color: 0x23282a, map: TEX.steel, roughness: .5, metalness: .8 }),
+  grass: new THREE.MeshStandardMaterial({ map: TEX.grass, normalMap: TEX.grassBump, roughness: 1, metalness: 0 }),
+  wood: new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: .82, metalness: 0 }),
+  hazard: new THREE.MeshStandardMaterial({ map: TEX.hazard, roughness: .55, metalness: .35 }),
+  yellow: new THREE.MeshStandardMaterial({ color: 0xe2a51e, roughness: .45, metalness: .4 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xe9ecee, roughness: .55, metalness: .1 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: 0x9fd3e6, roughness: .06, metalness: .1, transmission: .0, clearcoat: 1, envMapIntensity: 1.6 }),
+  rubber: new THREE.MeshStandardMaterial({ color: 0x16181a, roughness: .95, metalness: 0 }),
+  lamp: new THREE.MeshStandardMaterial({ color: 0xfff2cf, emissive: 0xffd58a, emissiveIntensity: 2.6, roughness: .4 }),
+  beacon: new THREE.MeshStandardMaterial({ color: 0xffb020, emissive: 0xff9a10, emissiveIntensity: 3.2, roughness: .4 }),
+  tree: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, metalness: 0, flatShading: true }),
+  trunk: new THREE.MeshStandardMaterial({ color: 0x4b3a2a, roughness: .95 })
+};
+function boxGeoWorld(w, h, d) {
+  const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv;
+  const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * dims[f][0], uv.getY(i) * dims[f][1]); }
+  return g;
+}
+function shadowed(mesh, cast = true, receive = true) { mesh.castShadow = cast; mesh.receiveShadow = receive; return mesh; }
+
+// ───────────────────────── lock structure ─────────────────────────
+const pickables = [];
+function register(obj, info) { obj.userData.info = info; pickables.push(obj); return obj; }
+function beamBetween(a, b, w, h, mat) {
+  const dir = new THREE.Vector3().subVectors(b, a), len = dir.length();
+  const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, w), mat);
+  m.position.copy(a).addScaledVector(dir, .5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir.normalize());
+  return shadowed(m);
+}
+
+const lockGroup = new THREE.Group();
+scene.add(lockGroup);
+{
+  // stepped wall profile, extruded across the thickness of each wall / bank
+  const shape = new THREE.Shape();
+  shape.moveTo(X0, -12); shape.lineTo(X1, -12);
+  for (let i = PROFILE.length - 1; i >= 0; i--) shape.lineTo(PROFILE[i][0], PROFILE[i][1]);
+  shape.closePath();
+  const wall = (depth, z, mats, bevel = .35) => {
+    const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, steps: 1 });
+    g.translate(0, 0, -depth / 2);
+    const m = new THREE.Mesh(g, mats);
+    m.position.z = z;
+    return shadowed(m);
+  };
+  lockGroup.add(wall(CW, 0, [MAT.concrete, MAT.walk]));
+  lockGroup.add(wall(OW, CW / 2 + W + OW / 2, [MAT.concrete, MAT.walk]));
+  lockGroup.add(wall(OW, -(CW / 2 + W + OW / 2), [MAT.concrete, MAT.walk]));
+  // grassy banks either side, following the same stepped profile
+  const bankDepth = 240;
+  lockGroup.add(wall(bankDepth, CW / 2 + W + OW + bankDepth / 2, [MAT.grass, MAT.grass], 0));
+  lockGroup.add(wall(bankDepth, -(CW / 2 + W + OW + bankDepth / 2), [MAT.grass, MAT.grass], 0));
+
+  // chamber floors and gate sills
+  const bed = MAT.concrete;
+  for (const z of LANE_Z) {
+    for (let i = 0; i < 3; i++) {
+      const h = FLOOR[i] + 12;
+      const f = new THREE.Mesh(boxGeoWorld(L, h, W), bed);
+      f.position.set(i * L + L / 2, FLOOR[i] - h / 2, z);
+      lockGroup.add(shadowed(f, false, true));
+    }
+    const sills = [[L, FLOOR[0], FLOOR[1]], [2 * L, FLOOR[1], FLOOR[2]], [3 * L, FLOOR[2], LAKE_FLOOR]];
+    for (const [x, y0, y1] of sills) {
+      const s = new THREE.Mesh(boxGeoWorld(7, y1 - y0, W), bed);
+      s.position.set(x - 1, (y0 + y1) / 2, z);
+      lockGroup.add(shadowed(s));
+    }
+  }
+  const seaBed = new THREE.Mesh(boxGeoWorld(900, 6, 1200), bed);
+  seaBed.position.set(-450, SEA_FLOOR - 3, 0);
+  const lakeBed = new THREE.Mesh(boxGeoWorld(900, 32, 1200), bed);
+  lakeBed.position.set(3 * L + 450, LAKE_FLOOR - 16, 0);
+  lockGroup.add(shadowed(seaBed, false, true), shadowed(lakeBed, false, true));
+
+  // mule rails (two rails + centre rack per track), following the ramps
+  const tracks = [CW / 2 - 3.2, CW / 2 + W + 3.2, -(CW / 2 - 3.2), -(CW / 2 + W + 3.2)];
+  for (const z of tracks) {
+    for (let i = 1; i < PROFILE.length; i++) {
+      const [xa, ya] = PROFILE[i - 1], [xb, yb] = PROFILE[i];
+      for (const off of [-.95, .95]) {
+        lockGroup.add(beamBetween(new THREE.Vector3(xa, ya + .18, z + off), new THREE.Vector3(xb, yb + .18, z + off), .22, .3, MAT.darkSteel));
+      }
+      lockGroup.add(beamBetween(new THREE.Vector3(xa, ya + .12, z), new THREE.Vector3(xb, yb + .12, z), .5, .22, MAT.steel));
+    }
+  }
+}
+
+// ───────────────────────── bollards, lamps, tower, vegetation ─────────────────────────
+const m4 = new THREE.Matrix4();
+{
+  const bollardGeo = new THREE.LatheGeometry([
+    new THREE.Vector2(0, 0), new THREE.Vector2(.75, 0), new THREE.Vector2(.75, .18), new THREE.Vector2(.42, .32),
+    new THREE.Vector2(.36, .9), new THREE.Vector2(.62, 1.12), new THREE.Vector2(.66, 1.3), new THREE.Vector2(.4, 1.42), new THREE.Vector2(0, 1.46)
+  ], 18);
+  const spots = [];
+  for (const z of [CW / 2 - .7, CW / 2 + W + .7, -(CW / 2 - .7), -(CW / 2 + W + .7)]) {
+    for (let x = -110; x <= 410; x += 22) if (Math.abs(x - 250) > 12) spots.push([x, z]);
+  }
+  const bol = new THREE.InstancedMesh(bollardGeo, MAT.darkSteel, spots.length);
+  spots.forEach(([x, z], i) => { m4.makeTranslation(x, wallTop(x), z); bol.setMatrixAt(i, m4); });
+  lockGroup.add(shadowed(bol));
+
+  // light masts along the walls
+  const mastGeo = new THREE.CylinderGeometry(.16, .24, 9, 8); mastGeo.translate(0, 4.5, 0);
+  const headGeo = new THREE.BoxGeometry(1.5, .28, .7); headGeo.translate(.5, 9.05, 0);
+  const masts = [];
+  for (const z of [CW / 2 - 6.6, CW / 2 + W + 6.6, -(CW / 2 - 6.6), -(CW / 2 + W + 6.6)]) for (let x = -100; x <= 400; x += 50) if (Math.abs(x - 250) > 12) masts.push([x, z]);
+  const mi = new THREE.InstancedMesh(mastGeo, MAT.darkSteel, masts.length), hi = new THREE.InstancedMesh(headGeo, MAT.lamp, masts.length);
+  masts.forEach(([x, z], i) => {
+    m4.makeRotationY(z > 0 ? Math.PI : 0).setPosition(x, wallTop(x), z);
+    mi.setMatrixAt(i, m4); hi.setMatrixAt(i, m4);
+  });
+  lockGroup.add(shadowed(mi), hi);
+
+  // central control house on the middle wall
+  const tower = new THREE.Group();
+  tower.position.set(250, wallTop(250), 0);
+  const base = shadowed(new THREE.Mesh(new THREE.BoxGeometry(9, 5, 4), MAT.white)); base.position.y = 2.5;
+  const cabin = shadowed(new THREE.Mesh(new THREE.BoxGeometry(10.4, 3.2, 4.4), MAT.glass)); cabin.position.y = 6.6;
+  const roof = shadowed(new THREE.Mesh(new THREE.BoxGeometry(12, .5, 5), MAT.white)); roof.position.y = 8.5;
+  const mast = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 6, 6), MAT.darkSteel)); mast.position.set(2, 11.6, 0);
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(.34, 12, 8), MAT.beacon); beacon.position.set(2, 14.7, 0);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(9.1, .6, 4.1), MAT.hazard); stripe.position.y = 5.05;
+  tower.add(base, cabin, roof, mast, beacon, stripe);
+  lockGroup.add(tower);
+
+  // forest on the banks
+  const r = rng(2024), n = 520;
+  const canopy = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7), MAT.tree, n);
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.5, .7, 1, 5), MAT.trunk, n);
+  const q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const x = lerp(X0 + 8, X1 - 8, r()), side = r() > .5 ? 1 : -1;
+    const z = side * (CW / 2 + W + OW + 6 + Math.pow(r(), 1.6) * 190), y = wallTop(x);
+    const h = 7 + r() * 11, w = 2.6 + r() * 3.4;
+    p.set(x, y + h * .32, z); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.28); s.set(1, h * .42, 1);
+    trunks.setMatrixAt(i, m4.compose(p, q, s));
+    p.set(x, y + h * .32 + h * .42 + h * .36, z); s.set(w, h * .72, w);
+    canopy.setMatrixAt(i, m4.compose(p, q, s));
+    canopy.setColorAt(i, col.setHSL(.27 + r() * .09, .42 + r() * .25, .16 + r() * .16));
+  }
+  lockGroup.add(shadowed(canopy), shadowed(trunks, true, false));
+
+  // islands in Gatun Lake and headlands by the sea
+  const hillGeo = new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+  const hills = [[560, 150, 90, 22], [700, -190, 130, 30], [860, 60, 150, 38], [520, -260, 70, 16], [-520, 240, 120, 26], [-640, -230, 150, 34]];
+  for (const [x, z, rad, h] of hills) {
+    const hill = new THREE.Mesh(hillGeo, MAT.grass);
+    hill.position.set(x, x > 0 ? LAKE - 1 : SEA - 1, z); hill.scale.set(rad, h, rad * .8);
+    lockGroup.add(shadowed(hill, false, true));
+  }
+}
+
+// ───────────────────────── water ─────────────────────────
+function waterMaterial(rep, color) {
+  const n1 = TEX.waterN1.clone(); n1.repeat.set(rep[0], rep[1]); n1.needsUpdate = true;
+  const m = new THREE.MeshPhysicalMaterial({
+    color, roughness: .09, metalness: 0, normalMap: n1, normalScale: new THREE.Vector2(.55, .55),
+    clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: 1.25
+  });
+  m.userData.normal = n1;
+  return m;
+}
+const waterMeshes = [[], []], foamMeshes = [[], []];
+const waterMats = [];
+{
+  const chamberMat = waterMaterial([L / 46, W / 46], 0x2b7f84);
+  waterMats.push(chamberMat);
+  for (let lane = 0; lane < 2; lane++) {
+    for (let i = 0; i < 3; i++) {
+      const g = new THREE.PlaneGeometry(L, W); g.rotateX(-Math.PI / 2);
+      const w = new THREE.Mesh(g, chamberMat);
+      w.position.set(i * L + L / 2, LOW[i], LANE_Z[lane]);
+      w.receiveShadow = true;
+      lockGroup.add(w);
+      waterMeshes[lane].push(w);
+      register(w, { type: 'chamber', lane, index: i });
+
+      const fg = new THREE.PlaneGeometry(L, W); fg.rotateX(-Math.PI / 2);
+      const fm = new THREE.MeshBasicMaterial({ map: TEX.foam.clone(), transparent: true, opacity: 0, depthWrite: false, color: 0xe9f7f7 });
+      fm.map.repeat.set(L / 30, W / 30); fm.map.needsUpdate = true;
+      const f = new THREE.Mesh(fg, fm);
+      f.position.set(i * L + L / 2, LOW[i] + .06, LANE_Z[lane]);
+      lockGroup.add(f);
+      foamMeshes[lane].push(f);
+    }
+  }
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1000, 2000).rotateX(-Math.PI / 2), waterMaterial([22, 44], 0x1f6f86));
+  sea.position.set(-500, SEA, 0); sea.receiveShadow = true;
+  const lake = new THREE.Mesh(new THREE.PlaneGeometry(1400, 2000).rotateX(-Math.PI / 2), waterMaterial([30, 44], 0x2a7c78));
+  lake.position.set(3 * L + 700, LAKE, 0); lake.receiveShadow = true;
+  lockGroup.add(sea, lake);
+  waterMats.push(sea.material, lake.material);
+  register(sea, { type: 'sea' }); register(lake, { type: 'lake' });
+}
+
+// ───────────────────────── miter gates ─────────────────────────
+const gates = [[], []];
+{
+  const leafLen = (W / 2) / Math.cos(THREE.MathUtils.degToRad(20));
+  const plateGeo = new THREE.BoxGeometry(leafLen, GATE_H, .5); plateGeo.translate(leafLen / 2, GATE_H / 2, 0);
+  const ribGeo = new THREE.BoxGeometry(.55, GATE_H, 1.5); ribGeo.translate(0, GATE_H / 2, 0);
+  const girderGeo = new THREE.BoxGeometry(leafLen, .8, 1.7); girderGeo.translate(leafLen / 2, 0, 0);
+  const walkGeo = boxGeoWorld(leafLen, .28, 2.6); walkGeo.translate(leafLen / 2, GATE_H + .14, 0);
+  const railGeo = new THREE.BoxGeometry(leafLen, .12, .12); railGeo.translate(leafLen / 2, GATE_H + 1.25, 0);
+  const postGeo = new THREE.BoxGeometry(.12, 1.1, .12);
+  const hingeGeo = new THREE.CylinderGeometry(.9, .9, GATE_H + 1.4, 14); hingeGeo.translate(0, GATE_H / 2, 0);
+  for (let lane = 0; lane < 2; lane++) {
+    for (let gi = 0; gi < 4; gi++) {
+      const y0 = gi === 0 ? FLOOR[0] : gi === 3 ? LAKE_FLOOR : FLOOR[gi];
+      const pair = [];
+      for (const side of [1, -1]) {
+        const pivot = new THREE.Group();
+        pivot.position.set(GATE_X[gi], y0, LANE_Z[lane] + side * (W / 2 - .75));
+        const plate = shadowed(new THREE.Mesh(plateGeo, MAT.steel));
+        pivot.add(plate);
+        for (let k = 0; k <= 5; k++) { const r = new THREE.Mesh(ribGeo, MAT.darkSteel); r.position.x = k * (leafLen / 5); pivot.add(shadowed(r)); }
+        for (let k = 0; k < 4; k++) { const gd = new THREE.Mesh(girderGeo, MAT.darkSteel); gd.position.y = 2 + k * 4.8; pivot.add(shadowed(gd)); }
+        const wk = shadowed(new THREE.Mesh(walkGeo, MAT.walk)); pivot.add(wk);
+        for (const zs of [-1.2, 1.2]) {
+          pivot.add(new THREE.Mesh(railGeo, MAT.yellow).translateZ(zs).translateY(0));
+          for (let k = 0; k <= 5; k++) { const po = new THREE.Mesh(postGeo, MAT.yellow); po.position.set(k * (leafLen / 5), GATE_H + .7, zs); pivot.add(po); }
+        }
+        pivot.add(shadowed(new THREE.Mesh(hingeGeo, MAT.darkSteel)));
+        lockGroup.add(pivot);
+        register(plate, { type: 'gate', lane, index: gi, side });
+        pair.push({ pivot, side });
+      }
+      gates[lane].push(pair);
+    }
+  }
+}
+function setGate(lane, gi, open) { // open: 0 closed .. 1 fully open
+  const a = lerp(MITER, 0, ease(open));
+  for (const leaf of gates[lane][gi]) leaf.pivot.rotation.y = leaf.side * a;
+}
+
+// in-world signage
+{
+  const signs = [
+    ['ATLANTIC · SEA LEVEL 0 m', -64, 16, 0, 46], ['CHAMBER 1', 50, 16, 24, 30], ['CHAMBER 2', 150, 25, 24, 30],
+    ['CHAMBER 3', 250, 34, 24, 30], ['GATUN LAKE · 26 m', 352, 36, 0, 46]
+  ];
+  for (const [t, x, y, z, sc] of signs) { const s = labelSprite(t, { scale: sc }); s.position.set(x, y, z); scene.add(s); }
+}
+
+// ───────────────────────── container ship ─────────────────────────
+const SHIP_LEN = 82, SHIP_BEAM = 19;
+function hullShape(inset = 0) {
+  const s = new THREE.Shape(), hb = SHIP_BEAM / 2 - inset, b = SHIP_LEN / 2 - 40 + inset, st = -SHIP_LEN / 2 + inset;
+  s.moveTo(st, -hb); s.lineTo(b - 18, -hb);
+  s.quadraticCurveTo(b - 5, -hb * .92, b + 1, 0);
+  s.quadraticCurveTo(b - 5, hb * .92, b - 18, hb);
+  s.lineTo(st, hb); s.closePath();
+  return s;
+}
+function extrudeUp(shape, h, bevel = .25) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 10 });
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
+function buildShip(seed) {
+  const ship = new THREE.Group();
+  const r = rng(seed);
+  const lower = shadowed(new THREE.Mesh(extrudeUp(hullShape(), 4.4), new THREE.MeshStandardMaterial({ color: 0x8e2a20, map: TEX.hull, roughness: .62, metalness: .15 })));
+  lower.position.y = -4.4;
+  const upper = shadowed(new THREE.Mesh(extrudeUp(hullShape(), 4.9), new THREE.MeshStandardMaterial({ color: 0x1b2a38, map: TEX.hull, roughness: .5, metalness: .3 })));
+  const boot = new THREE.Mesh(extrudeUp(hullShape(-.1), .5, 0), MAT.white);
+  boot.position.y = -.05;
+  const deckGeo = new THREE.ShapeGeometry(hullShape(.5), 10); deckGeo.rotateX(-Math.PI / 2);
+  const deck = shadowed(new THREE.Mesh(deckGeo, new THREE.MeshStandardMaterial({ color: 0x4d6b5c, map: TEX.wood, roughness: .8 })), false, true);
+  deck.position.y = 5.05;
+  ship.add(lower, upper, boot, deck);
+
+  // container stacks
+  const cGeo = new THREE.BoxGeometry(8.2, 2.9, 2.9);
+  const cMat = new THREE.MeshStandardMaterial({ map: TEX.container, normalMap: TEX.containerN, roughness: .58, metalness: .35 });
+  const slots = [];
+  const palette = [0xb8402c, 0x2c5f8a, 0xd9a02a, 0x3c7d5a, 0x8a8f94, 0x6d3b6e, 0xc9c2b4, 0x1f6f7a, 0xa3542a];
+  for (let bx = 0; bx < 6; bx++) {
+    const tiers = 2 + Math.floor(r() * 4);
+    for (let row = 0; row < 5; row++) {
+      const h = Math.max(1, tiers - (r() > .7 ? 1 : 0));
+      for (let t = 0; t < h; t++) slots.push([bx, row, t]);
+    }
+  }
+  const cont = new THREE.InstancedMesh(cGeo, cMat, slots.length);
+  const m4 = new THREE.Matrix4(), col = new THREE.Color();
+  slots.forEach(([bx, row, t], i) => {
+    m4.makeTranslation(-16 + bx * 8.6, 5.05 + 1.45 + t * 2.92, -5.92 + row * 2.96);
+    cont.setMatrixAt(i, m4);
+    cont.setColorAt(i, col.setHex(palette[Math.floor(r() * palette.length)]).multiplyScalar(.8 + r() * .3));
+  });
+  ship.add(shadowed(cont));
+
+  // accommodation block, bridge and funnel
+  const house = new THREE.Group();
+  house.position.set(-30, 5.05, 0);
+  const block = shadowed(new THREE.Mesh(new THREE.BoxGeometry(10, 15, 16), MAT.white)); block.position.y = 7.5;
+  const winMat = new THREE.MeshStandardMaterial({ color: 0x0d1a22, roughness: .15, metalness: .6, emissive: 0xffd9a0, emissiveIntensity: .35 });
+  for (let k = 0; k < 5; k++) { const w = new THREE.Mesh(new THREE.BoxGeometry(10.1, .9, 15.2), winMat); w.position.y = 3 + k * 2.7; house.add(w); }
+  const bridge = shadowed(new THREE.Mesh(new THREE.BoxGeometry(6, 2.6, 20), MAT.white)); bridge.position.set(.6, 16.3, 0);
+  const bwin = new THREE.Mesh(new THREE.BoxGeometry(6.2, 1.2, 19.4), winMat); bwin.position.set(.7, 16.5, 0);
+  const funnelGeo = new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(2.3, 0), new THREE.Vector2(2.1, 3.2), new THREE.Vector2(1.7, 5.4), new THREE.Vector2(1.75, 6.2), new THREE.Vector2(0, 6.2)], 18);
+  const funnel = shadowed(new THREE.Mesh(funnelGeo, new THREE.MeshStandardMaterial({ color: 0xc8452c, roughness: .5, metalness: .2 })));
+  funnel.position.set(-2.5, 15, 0);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.82, 1.1, 18), MAT.rubber); band.position.set(-2.5, 20.6, 0);
+  const mastS = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, 6, 6), MAT.white); mastS.position.set(1.5, 20.5, 0);
+  const nav = new THREE.Mesh(new THREE.SphereGeometry(.3, 10, 8), MAT.lamp); nav.position.set(1.5, 23.6, 0);
+  house.add(block, bridge, bwin, funnel, band, mastS, nav);
+  ship.add(house);
+
+  // forecastle gear
+  const focsle = shadowed(new THREE.Mesh(new THREE.BoxGeometry(6, 2.4, 9), MAT.white)); focsle.position.set(33, 6.2, 0);
+  const winchGeo = new THREE.CylinderGeometry(.9, .9, 2.2, 12); winchGeo.rotateX(Math.PI / 2);
+  const w1 = shadowed(new THREE.Mesh(winchGeo, MAT.darkSteel)); w1.position.set(27, 5.9, 4);
+  const w2 = w1.clone(); w2.position.z = -4;
+  ship.add(focsle, w1, w2);
+  ship.userData.cont = cont;
+  return ship;
+}
+
+// ───────────────────────── electric mules + tow cables ─────────────────────────
+function buildMule() {
+  const g = new THREE.Group();
+  const prof = new THREE.Shape();
+  prof.moveTo(-4.6, .9); prof.lineTo(4.6, .9); prof.lineTo(4.6, 2.3); prof.lineTo(3.1, 3.5); prof.lineTo(-3.1, 3.5); prof.lineTo(-4.6, 2.3); prof.closePath();
+  const bodyGeo = new THREE.ExtrudeGeometry(prof, { depth: 3.1, bevelEnabled: true, bevelThickness: .14, bevelSize: .14, bevelSegments: 2 });
+  bodyGeo.translate(0, 0, -1.55);
+  const body = shadowed(new THREE.Mesh(bodyGeo, MAT.yellow));
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(9.35, .55, 3.24), MAT.hazard); stripe.position.y = 1.25;
+  const cab = shadowed(new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 2.5), MAT.glass)); cab.position.set(1.9, 4.1, 0);
+  const cabRoof = shadowed(new THREE.Mesh(new THREE.BoxGeometry(3, .2, 2.8), MAT.yellow)); cabRoof.position.set(1.9, 4.95, 0);
+  const drumGeo = new THREE.CylinderGeometry(1.05, 1.05, 2.3, 16); drumGeo.rotateX(Math.PI / 2);
+  const drum = shadowed(new THREE.Mesh(drumGeo, MAT.steel)); drum.position.set(-2.2, 4.1, 0);
+  const drumCap = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, .18, 16).rotateX(Math.PI / 2), MAT.darkSteel); drumCap.position.set(-2.2, 4.1, 1.25);
+  const wheelGeo = new THREE.CylinderGeometry(.95, .95, .5, 20); wheelGeo.rotateX(Math.PI / 2);
+  for (const wx of [-3.1, -1.6, 1.6, 3.1]) for (const wz of [-1.05, 1.05]) {
+    const w = shadowed(new THREE.Mesh(wheelGeo, MAT.rubber)); w.position.set(wx, .95, wz); g.add(w);
+  }
+  for (const wz of [-1.2, 1.2]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.2, .45, .7), MAT.lamp); l.position.set(4.68, 2.0, wz); g.add(l); }
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, .4, 10), MAT.beacon); beacon.position.set(-.4, 5.25, 0);
+  const bogie = new THREE.Mesh(new THREE.BoxGeometry(9, .5, 2.6), MAT.darkSteel); bogie.position.y = .95;
+  g.add(body, stripe, cab, cabRoof, drum, drumCap, beacon, bogie);
+  g.userData.beacon = beacon;
+  return g;
+}
+const cableGeo = new THREE.CylinderGeometry(.07, .07, 1, 6); cableGeo.translate(0, .5, 0);
+const cableMat = new THREE.MeshStandardMaterial({ color: 0x15181a, roughness: .6, metalness: .7 });
+const _up = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3();
+function setCable(mesh, a, b) {
+  _d.subVectors(b, a); const len = _d.length();
+  mesh.position.copy(a); mesh.scale.set(1, len, 1);
+  mesh.quaternion.setFromUnitVectors(_up, _d.normalize());
+}
+
+const lanes = [];
+for (let lane = 0; lane < 2; lane++) {
+  const ship = buildShip(lane === 0 ? 7 : 99);
+  ship.position.set(SHIP_X[0], SEA, LANE_Z[lane]);
+  scene.add(ship);
+  register(ship, { type: 'ship', lane });
+  const trackZ = lane === 0 ? [CW / 2 - 3.2, CW / 2 + W + 3.2] : [-(CW / 2 - 3.2), -(CW / 2 + W + 3.2)];
+  const mules = [];
+  for (const z of trackZ) for (const end of [1, -1]) {
+    const mule = buildMule();
+    mule.position.set(0, 12, z);
+    scene.add(mule);
+    register(mule, { type: 'mule', lane, end });
+    const cable = new THREE.Mesh(cableGeo, cableMat);
+    cable.castShadow = true;
+    scene.add(cable);
+    mules.push({ mule, cable, z, end, side: Math.sign(z - LANE_Z[lane]) });
+  }
+  lanes.push({ ship, mules });
+}
+
+// ───────────────────────── lock cycle (deterministic timeline) ─────────────────────────
+const PHASES = [
+  { name: 'Ship approaches from the Atlantic', dur: 6 },
+  { name: 'Mules tow into chamber 1', dur: 11 },
+  { name: 'Lower miter gates close', dur: 5 },
+  { name: 'Chamber 1 fills · chamber 2 drains', dur: 14 },
+  { name: 'Chamber 1–2 gates swing open', dur: 5 },
+  { name: 'Mules tow into chamber 2', dur: 11 },
+  { name: 'Chamber 1–2 gates close', dur: 5 },
+  { name: 'Chamber 2 fills · chamber 3 drains', dur: 14 },
+  { name: 'Chamber 2–3 gates swing open', dur: 5 },
+  { name: 'Mules tow into chamber 3', dur: 11 },
+  { name: 'Chamber 2–3 gates close', dur: 5 },
+  { name: 'Chamber 3 fills to lake level', dur: 14 },
+  { name: 'Lake gates swing open', dur: 5 },
+  { name: 'Mules tow into Gatun Lake', dur: 11 }
+];
+const PHASE_START = [];
+let T = 0; for (const p of PHASES) { PHASE_START.push(T); T += p.dur; }
+
+// state of one lane at timeline time t (0..T)
+function laneState(t) {
+  const s = { lv: [LOW[0], HIGH[1], HIGH[2]], g: [1, 0, 0, 0], x: SHIP_X[0], phase: 0, u: 0, flow: 0, tow: 0, gateMove: 0 };
+  for (let i = 0; i < PHASES.length; i++) {
+    const u = clamp((t - PHASE_START[i]) / PHASES[i].dur, 0, 1);
+    if (t >= PHASE_START[i]) { s.phase = i; s.u = u; }
+    const bell = Math.sin(Math.PI * u);
+    switch (i) {
+      case 1: s.x = lerp(SHIP_X[0], SHIP_X[1], ease(u)); s.tow = bell; break;
+      case 2: s.g[0] = 1 - u; s.gateMove = bell; break;
+      case 3: { const k = smooth(u); s.lv[0] = lerp(LOW[0], HIGH[0], k); s.lv[1] = lerp(HIGH[1], LOW[1], k); s.flow = bell; break; }
+      case 4: s.g[1] = u; s.gateMove = bell; break;
+      case 5: s.x = lerp(SHIP_X[1], SHIP_X[2], ease(u)); s.tow = bell; break;
+      case 6: s.g[1] = 1 - u; s.gateMove = bell; break;
+      case 7: { const k = smooth(u); s.lv[1] = lerp(LOW[1], HIGH[1], k); s.lv[2] = lerp(HIGH[2], LOW[2], k); s.flow = bell; break; }
+      case 8: s.g[2] = u; s.gateMove = bell; break;
+      case 9: s.x = lerp(SHIP_X[2], SHIP_X[3], ease(u)); s.tow = bell; break;
+      case 10: s.g[2] = 1 - u; s.gateMove = bell; break;
+      case 11: { const k = smooth(u); s.lv[2] = lerp(LOW[2], HIGH[2], k); s.flow = bell; break; }
+      case 12: s.g[3] = u; s.gateMove = bell; break;
+      case 13: s.x = lerp(SHIP_X[3], SHIP_X[4], ease(u)); s.tow = bell; break;
+    }
+  }
+  return s;
+}
+function levelAt(x, lv) {
+  if (x < 0) return SEA; if (x < L) return lv[0]; if (x < 2 * L) return lv[1]; if (x < 3 * L) return lv[2]; return LAKE;
+}
+
+const sim = { t: 0, playing: true, speed: 1, time: 0, states: [null, null] };
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
+function applyLane(lane, s, dir) {
+  for (let i = 0; i < 3; i++) {
+    waterMeshes[lane][i].position.y = s.lv[i];
+    foamMeshes[lane][i].position.y = s.lv[i] + .07;
+    foamMeshes[lane][i].material.opacity = clamp(s.flow * .85, 0, .85);
+  }
+  for (let gi = 0; gi < 4; gi++) setGate(lane, gi, s.g[gi]);
+  const L_ = lanes[lane], ship = L_.ship;
+  const bob = Math.sin(sim.time * .9 + lane * 2) * .09;
+  const y = levelAt(s.x, s.lv) + bob;
+  ship.position.set(s.x, y, LANE_Z[lane]);
+  ship.rotation.z = Math.sin(sim.time * .55 + lane) * .006;
+  ship.rotation.x = Math.sin(sim.time * .4 + lane * 3) * .008;
+  for (const m of L_.mules) {
+    const mx = clamp(s.x + m.end * 33, X0 + 8, X1 - 8);
+    const my = wallTop(mx), facing = m.end * dir;
+    m.mule.rotation.order = 'ZYX';
+    m.mule.position.set(mx, my + .32, m.z);
+    m.mule.rotation.set(0, facing > 0 ? 0 : Math.PI, wallSlope(mx));
+    m.mule.userData.beacon.material.emissiveIntensity = 2.2 + 1.6 * Math.sin(sim.time * 6 + mx);
+    _v1.set(mx - facing * 2.2, my + 4.5, m.z);
+    _v2.set(s.x + m.end * 30, y + 5.6, LANE_Z[lane] - m.side * 8.2);
+    setCable(m.cable, _v1, _v2);
+  }
+}
+function stepSimulation(dt) {
+  sim.time += dt;
+  if (sim.playing) sim.t += dt * sim.speed;
+  if (sim.t >= T) sim.t -= T;
+  const a = laneState(sim.t), b = laneState(T - sim.t);
+  sim.states[0] = a; sim.states[1] = b;
+  applyLane(0, a, 1);
+  applyLane(1, b, -1);
+  // water surface motion
+  for (const m of waterMats) m.userData.normal.offset.set(sim.time * .012, sim.time * .021);
+  for (let lane = 0; lane < 2; lane++) for (let i = 0; i < 3; i++) {
+    const fm = foamMeshes[lane][i].material;
+    fm.map.offset.set(-sim.time * .05, sim.time * .03 * (lane ? -1 : 1));
+  }
+}
+
+// ───────────────────────── HUD ─────────────────────────
+const $ = (id) => document.getElementById(id);
+const ui = {
+  phases: $('phases'), cams: $('cams'), play: $('btnPlay'), step: $('btnStep'), audio: $('btnAudio'),
+  scrub: $('scrub'), speed: $('speed'), spdVal: $('spdVal'), clock: $('tClock'), info: $('info'),
+  tPhase: $('tPhase'), tGate: $('tGate'), tElev: $('tElev'), tFlow: $('tFlow'), tForce: $('tForce'), tSpeed: $('tSpeed'),
+  barsA: $('barsA'), barsB: $('barsB'), gateA: $('gateA'), gateB: $('gateB')
+};
+const phaseBtns = PHASES.map((p, i) => {
+  const li = document.createElement('li'), b = document.createElement('button');
+  b.innerHTML = `<i>${String(i + 1).padStart(2, '0')}</i><span>${p.name}</span>`;
+  b.addEventListener('click', () => { sim.t = PHASE_START[i] + 0.01; });
+  li.appendChild(b); ui.phases.appendChild(li);
+  return b;
+});
+const barEls = [ui.barsA, ui.barsB].map((host) => {
+  const out = [];
+  for (let i = 0; i < 3; i++) {
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const u = document.createElement('u'), b = document.createElement('b');
+    bar.append(u, b); host.appendChild(bar); out.push({ u, b });
+  }
+  return out;
+});
+const gateEls = [ui.gateA, ui.gateB].map((host) => [...host.querySelectorAll('u')]);
+ui.play.addEventListener('click', () => togglePlay());
+ui.step.addEventListener('click', () => { sim.t = PHASE_START[(sim.states[0].phase + 1) % PHASES.length] + 0.01; });
+ui.scrub.addEventListener('input', () => { sim.t = (ui.scrub.value / 1000) * T; });
+ui.speed.addEventListener('input', () => { sim.speed = +ui.speed.value; ui.spdVal.textContent = sim.speed.toFixed(2).replace(/0$/, '') + '×'; });
+$('railToggle').addEventListener('click', (e) => {
+  const r = $('rail'), c = r.classList.toggle('collapsed');
+  e.currentTarget.textContent = c ? '+' : '–';
+});
+function togglePlay() {
+  sim.playing = !sim.playing;
+  ui.play.textContent = sim.playing ? 'Pause' : 'Play';
+  ui.play.classList.toggle('on', sim.playing);
+}
+addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  if (e.code === 'ArrowRight') ui.step.click();
+});
+
+// ───────────────────────── camera presets ─────────────────────────
+const PRESETS = [
+  { label: 'Overview', pos: [-8, 78, 168], tgt: [112, 9, 4] },
+  { label: 'Chamber', pos: [46, 36, 84], tgt: [52, 9, 20] },
+  { label: 'Gates', pos: [128, 31, 60], tgt: [102, 15, 20] },
+  { label: 'Mules', follow: 'mule' },
+  { label: 'Ship', follow: 'ship' },
+  { label: 'Lake', pos: [452, 62, 128], tgt: [318, 22, 4] },
+  { label: 'Plan', pos: [150, 330, 2], tgt: [150, 0, 0] }
+];
+function followPose(kind) {
+  const a = sim.states[0];
+  if (kind === 'ship') {
+    const p = lanes[0].ship.position;
+    return { pos: new THREE.Vector3(p.x - 62, p.y + 40, p.z + 64), tgt: new THREE.Vector3(p.x, p.y + 8, p.z) };
+  }
+  const m = lanes[0].mules[2].mule.position; // bow-side mule on the outer wall
+  return { pos: new THREE.Vector3(m.x - 15, m.y + 11, m.z + 22), tgt: new THREE.Vector3(m.x, m.y + 3, m.z - 4) };
+}
+let camAnim = null, follow = null;
+function gotoPreset(p) {
+  const pose = p.follow ? followPose(p.follow) : { pos: new THREE.Vector3(...p.pos), tgt: new THREE.Vector3(...p.tgt) };
+  camAnim = { t: 0, dur: 1.6, p0: camera.position.clone(), t0: controls.target.clone(), p1: pose.pos, t1: pose.tgt };
+  follow = p.follow || null;
+}
+const camBtns = PRESETS.map((p) => {
+  const b = document.createElement('button'); b.textContent = p.label;
+  b.addEventListener('click', () => { camBtns.forEach((x) => x.classList.remove('on')); b.classList.add('on'); gotoPreset(p); });
+  ui.cams.appendChild(b); return b;
+});
+camBtns[0].classList.add('on');
+controls.addEventListener('start', () => { camAnim = null; follow = null; camBtns.forEach((x) => x.classList.remove('on')); });
+function updateCamera(dt) {
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + dt / camAnim.dur);
+    const k = ease(camAnim.t);
+    if (follow) { const pose = followPose(follow); camAnim.p1.copy(pose.pos); camAnim.t1.copy(pose.tgt); }
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, k);
+    controls.target.lerpVectors(camAnim.t0, camAnim.t1, k);
+    if (camAnim.t >= 1) camAnim = null;
+  } else if (follow) {
+    const pose = followPose(follow);
+    camera.position.lerp(pose.pos, 1 - Math.exp(-dt * 3));
+    controls.target.lerp(pose.tgt, 1 - Math.exp(-dt * 5));
+  }
+  controls.update();
+}
+
+// ───────────────────────── picking ─────────────────────────
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const selBox = new THREE.Box3(), selHelper = new THREE.Box3Helper(selBox, 0xf2b441);
+selHelper.visible = false; selHelper.material.depthTest = false; selHelper.renderOrder = 10;
+scene.add(selHelper);
+let selected = null, downPos = null;
+function findInfo(o) { while (o) { if (o.userData && o.userData.info) return o; o = o.parent; } return null; }
+function infoHTML(inf) {
+  const a = sim.states[0], b = sim.states[1], st = inf.lane === 1 ? b : a, ln = inf.lane === 1 ? 'B' : 'A';
+  switch (inf.type) {
+    case 'chamber': {
+      const lv = st.lv[inf.index];
+      return `<b>Lane ${ln} · Chamber ${inf.index + 1}</b>Water level ${lv.toFixed(1)} m (range ${LOW[inf.index]}–${HIGH[inf.index]} m).<br>
+        <button data-jump="${[3, 7, 11][inf.index]}">Jump to its fill phase</button>`;
+    }
+    case 'gate': {
+      const pct = Math.round(st.g[inf.index] * 100);
+      const names = ['sea–chamber 1', 'chamber 1–2', 'chamber 2–3', 'chamber 3–lake'];
+      return `<b>Miter gate · ${names[inf.index]}</b>Lane ${ln} · ${pct}% open · leaves mitred at 20° when closed.`;
+    }
+    case 'mule': return `<b>Electric towing mule</b>Lane ${ln} · ${inf.end > 0 ? 'bow' : 'stern'} unit · ${(st.tow * 290).toFixed(0)} kN traction.`;
+    case 'ship': return `<b>Container ship · lane ${ln}</b>Elevation ${levelAt(st.x, st.lv).toFixed(1)} m · ${st.tow > .02 ? 'under tow' : 'holding'}.`;
+    case 'sea': return '<b>Atlantic approach</b>Sea level 0.0 m — the bottom of the staircase.';
+    case 'lake': return '<b>Gatun Lake</b>26.0 m above sea level — the top of the staircase.';
+  }
+  return '';
+}
+canvas.addEventListener('pointerdown', (e) => { downPos = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', (e) => {
+  if (!downPos || Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) > 5) return;
+  ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(pickables, true)[0];
+  const obj = hit && findInfo(hit.object);
+  selected = obj || null;
+  selHelper.visible = !!selected;
+  ui.info.innerHTML = selected ? infoHTML(selected.userData.info) : 'Click a chamber, gate, mule or the ship in 3D to inspect it.';
+});
+ui.info.addEventListener('click', (e) => {
+  const j = e.target.dataset && e.target.dataset.jump;
+  if (j !== undefined) sim.t = PHASE_START[+j] + 0.01;
+});
+
+// ───────────────────────── synthesised ambience ─────────────────────────
+const audio = { ctx: null, on: false };
+function initAudio() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  const ctx = audio.ctx = new Ctx(), master = ctx.createGain();
+  master.gain.value = 0; master.connect(ctx.destination);
+  const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+  let last = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + .04 * w) / 1.04; d[i] = last * 6; }
+  const noise = ctx.createBufferSource(); noise.buffer = buf; noise.loop = true;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 620; bp.Q.value = .6;
+  const gWater = ctx.createGain(); gWater.gain.value = 0;
+  noise.connect(bp).connect(gWater).connect(master);
+  const hum = ctx.createOscillator(); hum.type = 'sawtooth'; hum.frequency.value = 49;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 190;
+  const gHum = ctx.createGain(); gHum.gain.value = 0;
+  hum.connect(lp).connect(gHum).connect(master);
+  const whine = ctx.createOscillator(); whine.type = 'triangle'; whine.frequency.value = 310;
+  const gWhine = ctx.createGain(); gWhine.gain.value = 0;
+  whine.connect(gWhine).connect(master);
+  noise.start(); hum.start(); whine.start();
+  Object.assign(audio, { master, bp, gWater, gHum, gWhine, whine, hum, prevGate: 0 });
+}
+function clunk() {
+  const ctx = audio.ctx; if (!ctx || !audio.on) return;
+  const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(96, t); o.frequency.exponentialRampToValueAtTime(34, t + .5);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .7);
+  o.connect(g).connect(audio.master); o.start(t); o.stop(t + .75);
+}
+function updateAudio() {
+  if (!audio.ctx || !audio.on) return;
+  const a = sim.states[0], b = sim.states[1], t = audio.ctx.currentTime;
+  const flow = Math.max(a.flow, b.flow), tow = Math.max(a.tow, b.tow), gm = Math.max(a.gateMove, b.gateMove);
+  audio.gWater.gain.setTargetAtTime(flow * .5 + gm * .06 + .015, t, .15);
+  audio.bp.frequency.setTargetAtTime(420 + flow * 700, t, .2);
+  audio.gHum.gain.setTargetAtTime(tow * .16, t, .15);
+  audio.gWhine.gain.setTargetAtTime(tow * .02, t, .15);
+  audio.whine.frequency.setTargetAtTime(240 + tow * 190, t, .2);
+  if (gm > .03 && audio.prevGate <= .03) clunk();
+  audio.prevGate = gm;
+}
+ui.audio.addEventListener('click', () => {
+  if (!audio.ctx) initAudio();
+  if (!audio.ctx) return;
+  audio.on = !audio.on;
+  if (audio.on) audio.ctx.resume();
+  audio.master.gain.setTargetAtTime(audio.on ? .8 : 0, audio.ctx.currentTime, .12);
+  ui.audio.textContent = audio.on ? 'Sound on' : 'Sound';
+  ui.audio.classList.toggle('on', audio.on);
+});
+
+// ───────────────────────── telemetry ─────────────────────────
+let teleAcc = 0;
+function updateTelemetry(dt) {
+  teleAcc += dt; if (teleAcc < .09) return; teleAcc = 0;
+  const a = sim.states[0], b = sim.states[1];
+  for (let lane = 0; lane < 2; lane++) {
+    const st = lane ? b : a;
+    for (let i = 0; i < 3; i++) {
+      const lv = st.lv[i], pct = (lv - FLOOR[i]) / (HIGH[i] - FLOOR[i]) * 100;
+      barEls[lane][i].u.style.height = clamp(pct, 0, 100) + '%';
+      barEls[lane][i].b.textContent = lv.toFixed(1);
+    }
+    for (let gi = 0; gi < 4; gi++) gateEls[lane][gi].style.width = (st.g[gi] * 100) + '%';
+  }
+  const gateOpen = a.g.findIndex((v) => v > .5 && v < 1) >= 0 || a.g.some((v) => v > .02 && v < .98);
+  ui.tGate.textContent = gateOpen ? 'swinging' : (a.g.some((v) => v >= .98) ? 'open' : 'closed');
+  ui.tElev.textContent = levelAt(a.x, a.lv).toFixed(1) + ' m';
+  const fa = Math.round(a.flow * 380), fb = Math.round(b.flow * 380);
+  ui.tFlow.textContent = `A ${fa ? '+' : ''}${fa} · B ${fb ? '−' : ''}${fb} m³/s`;
+  ui.tForce.textContent = (a.tow * 290).toFixed(0) + ' kN';
+  ui.tSpeed.textContent = (a.tow * .9).toFixed(2) + ' kn';
+  ui.tPhase.textContent = `Phase ${String(a.phase + 1).padStart(2, '0')}/${PHASES.length}`;
+  const sec = Math.floor(sim.t);
+  ui.clock.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')} / ${Math.floor(T / 60)}:${String(Math.floor(T % 60)).padStart(2, '0')}`;
+  if (document.activeElement !== ui.scrub) ui.scrub.value = Math.round(sim.t / T * 1000);
+  phaseBtns.forEach((btn, i) => btn.classList.toggle('on', i === a.phase));
+  if (selected) ui.info.innerHTML = infoHTML(selected.userData.info);
+}
+
+// ───────────────────────── loop ─────────────────────────
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h); composer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+const clock = new THREE.Clock();
+let booted = false;
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), .05);
+  stepSimulation(dt);
+  updateCamera(dt);
+  if (selected) selBox.setFromObject(selected);
+  updateTelemetry(dt);
+  updateAudio();
+  composer.render();
+  if (!booted) { booted = true; $('boot').classList.add('done'); }
+}
+stepSimulation(0);
+frame();
+
+</script>
+</body>
+</html>

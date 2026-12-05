@@ -1,0 +1,510 @@
+[
+  {
+    "idx": 1,
+    "slug": "01-human-ear-acoustic-journey",
+    "title": "Human Ear — Resonant Chamber Journey",
+    "source": "v3_hard_timeout (b00216)",
+    "model": "minimax/minimax-m4",
+    "scaffold": "claude-code",
+    "claude_code_version": "2.1.83",
+    "status": "failed",
+    "js_syntax_ok": false,
+    "js_error": "Timed out after 1800s",
+    "html_kb": 0,
+    "turns": 0,
+    "wall_s": 1800.5,
+    "prompt_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "prompt": "Build a Three.js website that takes visitors on a journey into the human ear, treated as a resonant chamber where sound is gathered, focused, and transformed. Use depth and scale to guide a spatial narrative, moving from the outer funnel inward through the middle ear and into the cochlea, with clear annotated navigation at each turn. The art direction should be bold and anatomical, readable and vivid, making the mechanics of hearing feel like exploration rather than a textbook diagram.",
+    "final_answer": "",
+    "url": "./cases/01-human-ear-acoustic-journey/index.html",
+    "cc_result": {
+      "subtype": null,
+      "is_error": null,
+      "duration_ms": null,
+      "num_turns": null,
+      "stop_reason": null,
+      "session_id": null,
+      "total_cost_usd": null,
+      "usage": null,
+      "modelUsage": null
+    }
+  },
+  {
+    "idx": 2,
+    "slug": "02-speakeasy-brick-alley-jazz-club",
+    "title": "Speakeasy Alley → Roaring Jazz Club",
+    "source": "v3_hard_timeout (b00233)",
+    "model": "minimax/minimax-m4",
+    "scaffold": "claude-code",
+    "claude_code_version": "2.1.83",
+    "status": "completed",
+    "js_syntax_ok": true,
+    "js_error": "",
+    "html_kb": 98.4,
+    "turns": 0,
+    "wall_s": 1801.2,
+    "prompt_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "prompt": "Use Three.js to build an atmospheric speakeasy entrance where your choices unlock the night. A moody 3D brick alley glows with a single lantern, and interacting with the door—knocking a rhythm, choosing a whispered password—causes the wall to shift and reveal a warm, roaring jazz club inside. Make the causal interaction feel consequential and theatrical, with a bold contrast between cold exterior and golden interior. The camera should draw you toward the threshold and reward the right move.",
+    "final_answer": "",
+    "url": "./cases/02-speakeasy-brick-alley-jazz-club/index.html",
+    "cc_result": {
+      "subtype": null,
+      "is_error": null,
+      "duration_ms": null,
+      "num_turns": null,
+      "stop_reason": null,
+      "session_id": null,
+      "total_cost_usd": null,
+      "usage": null,
+      "modelUsage": null
+    }
+  },
+  {
+    "idx": 3,
+    "slug": "03-musical-modular-home-office",
+    "title": "Playable Musical Modular Home Office",
+    "source": "v3_hard_timeout (b00222)",
+    "model": "minimax/minimax-m4",
+    "scaffold": "claude-code",
+    "claude_code_version": "2.1.83",
+    "status": "failed",
+    "js_syntax_ok": false,
+    "js_error": "Timed out after 1800s",
+    "html_kb": 0,
+    "turns": 0,
+    "wall_s": 1800.4,
+    "prompt_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "prompt": "Use Three.js to imagine a modular home office where each component doubles as a playable instrument. Shelves become xylophone bars, desk legs are percussion tubes, and drawer fronts are drum pads. The scene is a vibrant, graphic studio with a bold color scheme. Visitors can tap or hover over parts to trigger sounds and visual ripples, composing their own workspace rhythm. The experience should be playful and surprising, turning an everyday desk into a musical landscape without losing the sense of a functional office.",
+    "final_answer": "",
+    "url": "./cases/03-musical-modular-home-office/index.html",
+    "cc_result": {
+      "subtype": null,
+      "is_error": null,
+      "duration_ms": null,
+      "num_turns": null,
+      "stop_reason": null,
+      "session_id": null,
+      "total_cost_usd": null,
+      "usage": null,
+      "modelUsage": null
+    }
+  },
+  {
+    "idx": 4,
+    "slug": "04-concrete-sunlight-louvers-editorial",
+    "title": "Sun & Concrete — Louvered Architecture",
+    "source": "v3_hard_timeout (b00208)",
+    "model": "minimax/minimax-m4",
+    "scaffold": "claude-code",
+    "claude_code_version": "2.1.83",
+    "status": "failed",
+    "js_syntax_ok": false,
+    "js_error": "Claude Code did not produce /work/index.html",
+    "html_kb": 0,
+    "turns": 22,
+    "wall_s": 682.4,
+    "prompt_tokens": 5762,
+    "cache_read_tokens": 1028604,
+    "output_tokens": 66995,
+    "reasoning_tokens": 0,
+    "cost_usd": 2.21799,
+    "prompt": "Use Three.js to build an editorial website about how architecture gathers and throws sunlight. Present a bright concrete interior with tall louvered windows, where slatted bands of light sweep across the floor as the day advances. Let visitors browse short articles about apertures, reflectors and seasonal angle changes via a clear side rail, each one steering the camera to a different corner of the room. Aim for bold graphic contrast, readable typography and a confident science-magazine identity.",
+    "final_answer": "The app is built and verified, but I could not write to `/work` — that mount is root-owned and read-only for my user (`uid=1000`, no sudo), so the file lives at **`/home/agent/index.html`** (46 KB, 1165 lines). Copy it to `/work/index.html` yourself, or make the directory writable and I'll move it.\n\nWhat it is: a bright concrete gallery with four tall louvered windows (extruded wall with apertures, 56 instanced timber slats), a hinged brushed-aluminium ceiling reflector on tubular arms that physically redirects the beam via a real reflection vector, a water trough, terrazzo floor, and volumetric light shafts — all driven by a true solar-position model (41° N, three seasons) so the slatted bands genuinely sweep as time advances. The slim left rail holds four articles that fly the camera to ",
+    "url": "./cases/04-concrete-sunlight-louvers-editorial/index.html",
+    "cc_result": {
+      "subtype": "success",
+      "is_error": false,
+      "duration_ms": 680666,
+      "num_turns": 22,
+      "stop_reason": "end_turn",
+      "session_id": "48f6af19-987d-474d-94b6-ae3e5a4aff68",
+      "total_cost_usd": 2.217987,
+      "usage": {
+        "input_tokens": 5762,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 1028604,
+        "output_tokens": 66995,
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard"
+      },
+      "modelUsage": {
+        "minimax/minimax-m4": {
+          "inputTokens": 5762,
+          "outputTokens": 66995,
+          "cacheReadInputTokens": 1028604,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 2.217987,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000
+        }
+      }
+    }
+  },
+  {
+    "idx": 5,
+    "slug": "05-tidal-pool-mini-golf",
+    "title": "Tidal Pool Dynamic Mini Golf",
+    "source": "v3_heavy_336cmds (b00203)",
+    "model": "minimax/minimax-m4",
+    "scaffold": "claude-code",
+    "claude_code_version": "2.1.83",
+    "status": "failed",
+    "js_syntax_ok": false,
+    "js_error": "Timed out after 1800s",
+    "html_kb": 0,
+    "turns": 0,
+    "wall_s": 1800.4,
+    "prompt_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "prompt": "Use Three.js to create a mini golf course in a tidal pool that changes with the tide. As the water rises and falls, the course layout shifts, revealing new paths and hazards. Players putt through starfish, anemones, and rock pools, with a final hole in a cave that only appears at low tide. The style is bright and energetic, with vivid colors and moving water. Simple drag-to-aim and release-to-putt.",
+    "final_answer": "",
+    "url": "./cases/05-tidal-pool-mini-golf/index.html",
+    "cc_result": {
+      "subtype": null,
+      "is_error": null,
+      "duration_ms": null,
+      "num_turns": null,
+      "stop_reason": null,
+      "session_id": null,
+      "total_cost_usd": null,
+      "usage": null,
+      "modelUsage": null
+    }
+  },
+  {
+    "idx": 6,
+    "slug": "06-festival-main-stage-timelapse",
+    "title": "Festival Main Stage — Dusk to Encore",
+    "source": "v3_heavy_314cmds (b00233)",
+    "model": "minimax/minimax-m4",
+    "scaffold": "claude-code",
+    "claude_code_version": "2.1.83",
+    "status": "completed",
+    "js_syntax_ok": true,
+    "js_error": "",
+    "html_kb": 69.5,
+    "turns": 26,
+    "wall_s": 1014.8,
+    "prompt_tokens": 3192,
+    "cache_read_tokens": 1497952,
+    "output_tokens": 76722,
+    "reasoning_tokens": 0,
+    "cost_usd": 2.68299,
+    "prompt": "Use Three.js to present a festival main stage as a time-lapse from dusk to the final encore. The observable process is the whole night compressed: sky darkening, crowd gathering, lights escalating through the set, confetti and fireworks at the climax. Let the stage and audience visibly evolve in a continuous 3D scene, with a bold color arc from amber sunset to electric night. Keep the composition cinematic and legible so the passage of the night reads instantly.",
+    "final_answer": "",
+    "url": "./cases/06-festival-main-stage-timelapse/index.html",
+    "cc_result": {
+      "subtype": "error_max_turns",
+      "is_error": false,
+      "duration_ms": 1011348,
+      "num_turns": 26,
+      "stop_reason": "tool_use",
+      "session_id": "f7996160-e8b9-4633-bff3-967eec34fe21",
+      "total_cost_usd": 2.682986,
+      "usage": {
+        "input_tokens": 3192,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 1497952,
+        "output_tokens": 76722,
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard"
+      },
+      "modelUsage": {
+        "minimax/minimax-m4": {
+          "inputTokens": 3192,
+          "outputTokens": 76722,
+          "cacheReadInputTokens": 1497952,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 2.682986,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000
+        }
+      }
+    }
+  },
+  {
+    "idx": 7,
+    "slug": "07-panama-canal-gatun-locks",
+    "title": "Panama Canal — Gatun Locks Transit",
+    "source": "AA3D Pilot100 (#001)",
+    "model": "minimax/minimax-m4",
+    "scaffold": "claude-code",
+    "claude_code_version": "2.1.83",
+    "status": "completed",
+    "js_syntax_ok": true,
+    "js_error": "",
+    "html_kb": 63.0,
+    "turns": 16,
+    "wall_s": 720.5,
+    "prompt_tokens": 10426,
+    "cache_read_tokens": 855756,
+    "output_tokens": 77903,
+    "reasoning_tokens": 0,
+    "cost_usd": 2.42758,
+    "prompt": "Show me the Panama Canal's Gatun Locks in action: twin chambers filling and draining, miter gates swinging open, and electric mules towing a container ship up the staircase of water. Make it a rich interactive Three.js 3D experience with live controls for lock phases, camera presets, water level telemetry, and smooth OrbitControls.",
+    "final_answer": "`/work/index.html` is complete: a single self-contained page (no build step, no external assets) rendering the three-step Gatun staircase with twin lanes — lane A ascending, lane B descending — driven by a deterministic 14-phase timeline so the scrubber, phase buttons, and play/speed controls all cause real changes in water levels, miter-gate swing, ship elevation, mule positions and tow cables.\n\nCraft details include PMREM + RoomEnvironment IBL, ACES tone mapping, soft shadows, bloom, fully procedural canvas PBR maps (concrete, steel, grass, water normals, foam, containers, hull, timber, hazard paint), extruded stepped walls with mule ramps, lathed bollards, instanced forest, a container ship with instanced stacks, and articulated electric mules with cables. The HUD is two slim collapsibl",
+    "url": "./cases/07-panama-canal-gatun-locks/index.html",
+    "cc_result": {
+      "subtype": "success",
+      "is_error": false,
+      "duration_ms": 717985,
+      "num_turns": 16,
+      "stop_reason": "end_turn",
+      "session_id": "e6d5beb9-3713-4f66-a70a-e3b10778e1ba",
+      "total_cost_usd": 2.427583,
+      "usage": {
+        "input_tokens": 10426,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 855756,
+        "output_tokens": 77903,
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard"
+      },
+      "modelUsage": {
+        "minimax/minimax-m4": {
+          "inputTokens": 10426,
+          "outputTokens": 77903,
+          "cacheReadInputTokens": 855756,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 2.427583,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000
+        }
+      }
+    }
+  },
+  {
+    "idx": 8,
+    "slug": "08-roman-colosseum-hypogeum",
+    "title": "Roman Colosseum — Velarium & Hypogeum",
+    "source": "AA3D Pilot100 (#003)",
+    "model": "minimax/minimax-m4",
+    "scaffold": "claude-code",
+    "claude_code_version": "2.1.83",
+    "status": "completed",
+    "js_syntax_ok": true,
+    "js_error": "",
+    "html_kb": 76.2,
+    "turns": 26,
+    "wall_s": 1189.9,
+    "prompt_tokens": 5290,
+    "cache_read_tokens": 2260288,
+    "output_tokens": 132994,
+    "reasoning_tokens": 0,
+    "cost_usd": 4.48144,
+    "prompt": "Build an interactive Roman Colosseum with a retractable velarium awning and a cutaway arena floor that reveals working hypogeum lifts and trapdoors. Let me raise animals and gladiators through the floor and watch the awning unfurl, with clean editorial controls, cutaway toggle, and rich procedural travertine/wood/sand Three.js PBR craftsmanship.",
+    "final_answer": "",
+    "url": "./cases/08-roman-colosseum-hypogeum/index.html",
+    "cc_result": {
+      "subtype": "error_max_turns",
+      "is_error": false,
+      "duration_ms": 1187915,
+      "num_turns": 26,
+      "stop_reason": "tool_use",
+      "session_id": "ddce2d21-a96f-4421-be9e-76837bb6f5e2",
+      "total_cost_usd": 4.481444000000001,
+      "usage": {
+        "input_tokens": 5290,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 2260288,
+        "output_tokens": 132994,
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard"
+      },
+      "modelUsage": {
+        "minimax/minimax-m4": {
+          "inputTokens": 5290,
+          "outputTokens": 132994,
+          "cacheReadInputTokens": 2260288,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 4.481444000000001,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000
+        }
+      }
+    }
+  },
+  {
+    "idx": 9,
+    "slug": "09-tower-bridge-bascule-lift",
+    "title": "London Tower Bridge — Bascule Lift",
+    "source": "AA3D Pilot100 (#004)",
+    "model": "minimax/minimax-m4",
+    "scaffold": "claude-code",
+    "claude_code_version": "2.1.83",
+    "status": "completed",
+    "js_syntax_ok": true,
+    "js_error": "",
+    "html_kb": 83.9,
+    "turns": 26,
+    "wall_s": 1016.1,
+    "prompt_tokens": 6926,
+    "cache_read_tokens": 1629900,
+    "output_tokens": 103759,
+    "reasoning_tokens": 0,
+    "cost_usd": 3.44355,
+    "prompt": "Show London's Tower Bridge raising its two road decks for a tall ship to pass, with cars waiting on both sides and then driving across once the bascules lower. Include Neo-Gothic stone twin towers, suspension chains, high-level walkways, animated Thames water, traffic gates, and interactive phase/camera controls in Three.js.",
+    "final_answer": "",
+    "url": "./cases/09-tower-bridge-bascule-lift/index.html",
+    "cc_result": {
+      "subtype": "error_max_turns",
+      "is_error": false,
+      "duration_ms": 1013407,
+      "num_turns": 26,
+      "stop_reason": "tool_use",
+      "session_id": "ff76e506-f7e1-4401-b2c3-ad091aa628be",
+      "total_cost_usd": 3.4435549999999995,
+      "usage": {
+        "input_tokens": 6926,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 1629900,
+        "output_tokens": 103759,
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard"
+      },
+      "modelUsage": {
+        "minimax/minimax-m4": {
+          "inputTokens": 6926,
+          "outputTokens": 103759,
+          "cacheReadInputTokens": 1629900,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 3.4435549999999995,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000
+        }
+      }
+    }
+  },
+  {
+    "idx": 10,
+    "slug": "10-venice-mose-flood-barrier",
+    "title": "Venice MOSE — Storm Surge Barrier",
+    "source": "AA3D Pilot100 (#005)",
+    "model": "minimax/minimax-m4",
+    "scaffold": "claude-code",
+    "claude_code_version": "2.1.83",
+    "status": "completed",
+    "js_syntax_ok": true,
+    "js_error": "",
+    "html_kb": 64.5,
+    "turns": 26,
+    "wall_s": 1125.1,
+    "prompt_tokens": 2698,
+    "cache_read_tokens": 1735848,
+    "output_tokens": 92467,
+    "reasoning_tokens": 0,
+    "cost_usd": 3.19309,
+    "prompt": "Show me the MOSE flood barrier at the Venice lagoon entrance, with its yellow hollow mobile gates rising from the seabed via compressed air against an Adriatic storm surge. Include an underwater/cross-section view showing hinges and caissons, storm surge height slider, wave dynamics, and clean interactive Three.js HUD.",
+    "final_answer": "",
+    "url": "./cases/10-venice-mose-flood-barrier/index.html",
+    "cc_result": {
+      "subtype": "error_max_turns",
+      "is_error": false,
+      "duration_ms": 1122665,
+      "num_turns": 26,
+      "stop_reason": "tool_use",
+      "session_id": "eb2f7828-2893-45b6-8204-287f699929c4",
+      "total_cost_usd": 3.1930889999999996,
+      "usage": {
+        "input_tokens": 2698,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 1735848,
+        "output_tokens": 92467,
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard"
+      },
+      "modelUsage": {
+        "minimax/minimax-m4": {
+          "inputTokens": 2698,
+          "outputTokens": 92467,
+          "cacheReadInputTokens": 1735848,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 3.1930889999999996,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOSE — Venice Lagoon Storm Surge Barrier</title>
+<style>
+:root{
+  --bg:#070c14; --panel:rgba(9,16,26,.72); --line:rgba(160,200,230,.16);
+  --ink:#e8f1f8; --dim:#8fa6b8; --acc:#f2c230; --sea:#4bb8d8; --lag:#6fd0b0; --warn:#ff6b57;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
+button,input{font:inherit;color:inherit}
+
+#boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:20;transition:opacity .7s ease}
+#boot.gone{opacity:0;pointer-events:none}
+#boot div{font:500 11px/1.6 var(--mono);letter-spacing:.28em;text-transform:uppercase;color:var(--dim)}
+#boot b{display:block;color:var(--acc);font-size:13px;letter-spacing:.4em;margin-bottom:8px}
+
+/* ── slim left rail ── */
+.rail{position:fixed;left:14px;top:14px;bottom:14px;width:268px;max-height:calc(100vh - 28px);z-index:5;
+  display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);
+  box-shadow:0 18px 50px rgba(0,0,0,.45);transition:transform .45s cubic-bezier(.3,.8,.2,1)}
+.rail.collapsed{transform:translateX(calc(-100% + 44px))}
+.rail-h{display:flex;align-items:center;gap:8px;padding:11px 10px 11px 13px;border-bottom:1px solid var(--line)}
+.brand{font:700 13px/1.1 var(--sans);letter-spacing:.14em;display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.brand i{font:500 9.5px/1 var(--mono);letter-spacing:.12em;color:var(--dim);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand b{color:var(--acc)}
+#toggleRail{width:24px;height:24px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;line-height:1;flex:none}
+#toggleRail:hover{background:rgba(255,255,255,.1)}
+.rail.collapsed .rail-b,.rail.collapsed .brand{opacity:0;pointer-events:none}
+.rail-b{overflow-y:auto;padding:4px 13px 13px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent;transition:opacity .3s}
+.grp{padding:11px 0 12px;border-bottom:1px solid var(--line)}
+.grp:last-child{border-bottom:0}
+.grp h3{margin:0 0 8px;font:600 9.5px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.row{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;margin:9px 0 5px}
+.row:first-of-type{margin-top:0}
+.row output{font:600 11.5px/1 var(--mono);color:var(--acc)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,var(--sea),var(--acc))}
+input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:linear-gradient(90deg,var(--sea),var(--acc))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;margin-top:-5px;box-shadow:0 0 0 3px rgba(242,194,48,.25)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(242,194,48,.25)}
+.ticks{display:flex;justify-content:space-between;font:500 8.5px/1 var(--mono);color:var(--dim);margin-top:3px;letter-spacing:.06em}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.seg button{padding:7px 0;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.03);font:600 10px/1 var(--sans);cursor:pointer;transition:.2s}
+.seg button:hover{background:rgba(255,255,255,.09)}
+.seg button.on{background:var(--acc);color:#141004;border-color:var(--acc)}
+.tele{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px}
+.tele div{display:flex;flex-direction:column;gap:3px}
+.tele span{font:500 8.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.tele b{font:600 13px/1 var(--mono);color:var(--ink)}
+.tele b.a{color:var(--sea)} .tele b.l{color:var(--lag)} .tele b.w{color:var(--warn)}
+.bar{height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:2px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sea),var(--acc));transition:width .15s linear}
+#insp{font-size:11px;line-height:1.5;color:var(--dim)}
+#insp b{color:var(--ink);font-weight:600}
+#insp .k{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font:500 10.5px/1.5 var(--mono);margin-top:5px}
+#insp .k span{color:var(--dim)}
+.foot{display:flex;gap:6px}
+.foot button{flex:1;padding:7px 6px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.04);font:600 10px/1 var(--sans);cursor:pointer}
+.foot button:hover{background:rgba(255,255,255,.1)}
+.foot button.on{background:rgba(75,184,216,.22);border-color:var(--sea);color:#d8f4ff}
+
+/* ── camera chips, bottom-right ── */
+#cams{position:fixed;right:14px;bottom:14px;z-index:5;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:min(560px,calc(100vw - 320px))}
+#cams button{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font:600 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;color:var(--dim);transition:.2s}
+#cams button:hover{color:var(--ink);border-color:rgba(255,255,255,.4)}
+#cams button.on{color:#141004;background:var(--acc);border-color:var(--acc)}
+#hint{position:fixed;right:16px;top:16px;z-index:4;font:500 9.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:rgba(200,220,235,.5);pointer-events:none;text-align:right}
+#tag{position:fixed;right:16px;top:34px;z-index:4;font:500 10px/1.5 var(--mono);color:rgba(200,220,235,.42);text-align:right;pointer-events:none;max-width:300px}
+#err{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;max-width:520px;padding:18px 22px;border-radius:12px;
+  background:#2a0d0b;border:1px solid var(--warn);font:500 12px/1.6 var(--mono);color:#ffd9d3;display:none;white-space:pre-wrap}
+@media (max-width:760px){
+  .rail{width:236px} #cams{max-width:calc(100vw - 28px)} #hint,#tag{display:none}
+  .rail{top:8px;left:8px;bottom:auto;max-height:58vh}
+}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="boot"><div><b>MOSE</b>Pressurising the barrier…</div></div>
+<div id="err"></div>
+
+<aside id="rail" class="rail">
+  <header class="rail-h">
+    <div class="brand"><span><b>MOSE</b> BARRIER</span><i>Venice lagoon · Malamocco inlet</i></div>
+    <button id="toggleRail" title="Collapse panel" aria-label="Collapse panel">‹</button>
+  </header>
+  <div class="rail-b">
+    <section class="grp">
+      <h3>Adriatic storm surge</h3>
+      <div class="row"><label for="surge">Surge height</label><output id="surgeOut">+1.30 m</output></div>
+      <input id="surge" type="range" min="-0.40" max="1.90" step="0.01" value="1.30">
+      <div class="ticks"><span>−0.4</span><span>+0.75</span><span>+1.9 m</span></div>
+      <div class="row"><label for="wave">Wave height</label><output id="waveOut">1.2 m</output></div>
+      <input id="wave" type="range" min="0" max="3" step="0.05" value="1.20">
+      <div class="row"><label for="wind">Scirocco wind</label><output id="windOut">40 km/h</output></div>
+      <input id="wind" type="range" min="0" max="110" step="1" value="40">
+    </section>
+
+    <section class="grp">
+      <h3>Barrier phase</h3>
+      <div class="seg" id="phaseSeg">
+        <button data-phase="rest">Rest</button>
+        <button data-phase="raise">Raise</button>
+        <button data-phase="operate" class="on">Operate</button>
+        <button data-phase="lower">Lower</button>
+      </div>
+      <div class="row"><label for="air">Compressed air in gates</label><output id="airOut">100 %</output></div>
+      <input id="air" type="range" min="0" max="100" step="1" value="100">
+      <div class="ticks"><span>water ballast</span><span>air</span></div>
+    </section>
+
+    <section class="grp">
+      <h3>Telemetry</h3>
+      <div class="tele">
+        <div><span>Gate angle</span><b id="tAng">0.0°</b></div>
+        <div><span>Sea level</span><b id="tSea" class="a">+0.60 m</b></div>
+        <div><span>Lagoon level</span><b id="tLag" class="l">+0.60 m</b></div>
+        <div><span>Head Δh</span><b id="tDh">0.00 m</b></div>
+        <div style="grid-column:1/-1"><span>Air pressure in gates</span><b id="tBar">0.00 bar</b><div class="bar"><i id="tBarFill"></i></div></div>
+        <div style="grid-column:1/-1"><span>Status</span><b id="tStat">Gates resting in caissons</b></div>
+      </div>
+    </section>
+
+    <section class="grp">
+      <h3>Inspect</h3>
+      <div id="insp">Click any yellow gate in the 3D view to read its hinge, ballast and load state.</div>
+    </section>
+
+    <section class="grp foot">
+      <button id="sectionBtn" title="Cut the model to reveal hinges and caissons">Section cut</button>
+      <button id="audioBtn" title="Synthesised sea, wind and air-hiss">Sound: off</button>
+    </section>
+  </div>
+</aside>
+
+<nav id="cams" aria-label="Camera presets">
+  <button data-cam="hero" class="on">Hero</button>
+  <button data-cam="section">Cross-section</button>
+  <button data-cam="sea">Adriatic</button>
+  <button data-cam="lagoon">Lagoon</button>
+  <button data-cam="under">Underwater</button>
+  <button data-cam="hinge">Hinge close-up</button>
+  <button data-cam="top">Plan</button>
+</nav>
+<div id="hint">drag orbit · scroll zoom · right-drag pan · click a gate</div>
+<div id="tag"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const damp = (cur, tgt, lambda, dt) => lerp(cur, tgt, 1 - Math.exp(-lambda * dt));
+const TAU = Math.PI * 2;
+
+/* ══════════ config (1 unit = 1 metre) ══════════ */
+const CFG = {
+  N: 9, gateW: 18, pitch: 19.2, gateL: 26, gateT: 4.2, wall: 0.4,
+  seabedY: -11, hingeZ: 0, hingeY: -15.4,
+  cTop: -11, cBot: -19, cZ0: -30, cZ1: 8,            // caisson body
+  rZ0: -26.7, rZ1: 4.3, rFloor: -15.6,                // gate recess in caisson top
+  maxAngle: 0.86,                                     // ~49° fully raised
+  cutX: 0,
+};
+const gateX = (i) => (i - (CFG.N - 1) / 2) * CFG.pitch;
+
+/* ══════════ simulation state ══════════ */
+const S = {
+  surge: 1.3, wave: 1.2, wind: 40,
+  phase: 'operate', manual: false, air: 1,
+  angle: CFG.maxAngle, angVel: 0, sea: 1.3, lagoon: 0.32,
+  t: 0, section: false, selected: -1, cutK: 0,
+  splitZ: 0, crestY: -11.2,
+};
+
+/* ══════════ procedural canvas PBR textures ══════════ */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function noiseGrid(size, seed) {
+  const r = mulberry32(seed), g = new Float32Array(size * size);
+  for (let i = 0; i < g.length; i++) g[i] = r();
+  return g;
+}
+function sampleGrid(g, size, x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const fx = x - xi, fy = y - yi;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const x0 = ((xi % size) + size) % size, x1 = (x0 + 1) % size;
+  const y0 = ((yi % size) + size) % size, y1 = (y0 + 1) % size;
+  const a = g[y0 * size + x0], b = g[y0 * size + x1], c = g[y1 * size + x0], d = g[y1 * size + x1];
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+function fbm(g, size, u, v, oct, base = 1) {
+  let s = 0, a = 0.5, n = 0, f = base;
+  for (let o = 0; o < oct; o++) { s += a * sampleGrid(g, size, u * size * f, v * size * f); n += a; a *= 0.5; f *= 2; }
+  return s / n;
+}
+const NG = { a: noiseGrid(64, 11), b: noiseGrid(64, 29), c: noiseGrid(64, 53), d: noiseGrid(32, 71) };
+
+function paint(size, px, draw) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(size, size), d = img.data;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const p = px(x / size, y / size, x, y), i = (y * size + x) * 4;
+    d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2]; d[i + 3] = p.length > 3 ? p[3] : 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  if (draw) draw(ctx, size);
+  return c;
+}
+function toTex(canvas, srgb, rep = 1) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = 8;
+  if (rep !== 1) t.repeat.set(rep, rep);
+  return t;
+}
+function normalMap(size, heightFn, strength) {
+  return toTex(paint(size, (u, v) => {
+    const e = 1 / size;
+    const dx = (heightFn(u + e, v) - heightFn(u - e, v)) * strength;
+    const dy = (heightFn(u, v + e) - heightFn(u, v - e)) * strength;
+    const l = Math.hypot(dx, dy, 1);
+    return [(-dx / l * 0.5 + 0.5) * 255, (-dy / l * 0.5 + 0.5) * 255, (1 / l * 0.5 + 0.5) * 255];
+  }), false);
+}
+
+/* painted marine steel: yellow coating, plate seams, rust blooms, salt streaks */
+function texSteel() {
+  const size = 512;
+  const hgt = (u, v) => fbm(NG.a, 64, u, v, 4) * 0.6 + fbm(NG.b, 64, u * 4, v * 4, 2) * 0.25;
+  const albedo = paint(size, (u, v) => {
+    const n = fbm(NG.a, 64, u, v, 5), m = fbm(NG.b, 64, u, v, 4), f = fbm(NG.c, 64, u, v, 3);
+    const streak = fbm(NG.d, 32, u * 6, v * 0.6, 3);
+    const rust = smooth(0.63, 0.78, m * 0.7 + f * 0.3);
+    const dirt = smooth(0.45, 0.9, streak) * 0.35;
+    let r = 236 + (n - 0.5) * 34, g = 186 + (n - 0.5) * 30, b = 30 + (n - 0.5) * 18;
+    r = lerp(r, 96, rust * 0.85); g = lerp(g, 52, rust * 0.85); b = lerp(b, 30, rust * 0.85);
+    r *= 1 - dirt * 0.5; g *= 1 - dirt * 0.5; b *= 1 - dirt * 0.45;
+    return [r, g, b];
+  }, (ctx, s) => {
+    ctx.strokeStyle = 'rgba(60,40,10,.5)'; ctx.lineWidth = 2;
+    for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, i * s / 4); ctx.lineTo(s, i * s / 4); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,235,150,.25)'; ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, i * s / 4 + 2); ctx.lineTo(s, i * s / 4 + 2); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(50,35,15,.55)';
+    const r = mulberry32(7);
+    for (let i = 0; i < 260; i++) { ctx.beginPath(); ctx.arc(r() * s, (Math.floor(r() * 4) + 0.5) * s / 4 + (r() - 0.5) * 6, 1.6, 0, TAU); ctx.fill(); }
+  });
+  const rough = paint(256, (u, v) => {
+    const m = fbm(NG.b, 64, u, v, 4), n = fbm(NG.a, 64, u, v, 4);
+    const rust = smooth(0.63, 0.78, m);
+    const val = clamp(0.34 + (n - 0.5) * 0.3 + rust * 0.45, 0.12, 1) * 255;
+    return [val, val, val];
+  });
+  return { map: toTex(albedo, true), roughnessMap: toTex(rough, false), bumpMap: toTex(paint(256, (u, v) => { const h = hgt(u, v) * 255; return [h, h, h]; }), false) };
+}
+
+/* cast concrete for caissons: formwork lines, tie holes, marine growth */
+function texConcrete() {
+  const size = 512;
+  const albedo = paint(size, (u, v) => {
+    const n = fbm(NG.b, 64, u, v, 5), m = fbm(NG.c, 64, u, v, 4), s = fbm(NG.a, 64, u * 3, v * 0.5, 3);
+    const algae = smooth(0.52, 0.8, m) * 0.6;
+    const stain = smooth(0.5, 0.95, s) * 0.45;
+    let g = 150 + (n - 0.5) * 70;
+    let r = g * 1.02, b = g * 0.96;
+    r = lerp(r, 62, algae); g = lerp(g, 96, algae); b = lerp(b, 70, algae);
+    const k = 1 - stain * 0.45; r *= k; g *= k; b *= k;
+    return [r, g, b];
+  }, (ctx, s) => {
+    ctx.strokeStyle = 'rgba(30,30,30,.42)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(i * s / 4, 0); ctx.lineTo(i * s / 4, s); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,255,255,.10)';
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(i * s / 4 + 2, 0); ctx.lineTo(i * s / 4 + 2, s); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(25,25,25,.5)';
+    const r = mulberry32(3);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) { ctx.beginPath(); ctx.arc((x + 0.5) * s / 8, (y + 0.5) * s / 4, 3.2, 0, TAU); ctx.fill(); }
+    for (let i = 0; i < 90; i++) { ctx.fillStyle = `rgba(20,20,20,${0.05 + r() * 0.1})`; ctx.fillRect(r() * s, r() * s, 2 + r() * 40, 1 + r() * 3); }
+  });
+  const rough = paint(256, (u, v) => {
+    const n = fbm(NG.b, 64, u, v, 5);
+    const val = clamp(0.72 + (n - 0.5) * 0.4, 0.3, 1) * 255;
+    return [val, val, val];
+  });
+  return { map: toTex(albedo, true), roughnessMap: toTex(rough, false), bumpMap: normalMap(256, (u, v) => fbm(NG.b, 64, u, v, 5) * 0.9 + fbm(NG.a, 64, u * 6, v * 6, 2) * 0.3, 2.2) };
+}
+
+/* sandy seabed with current ripples */
+function texSeabed() {
+  const hgt = (u, v) => {
+    const rip = Math.sin((u * 26 + fbm(NG.a, 64, u, v, 3) * 5.5) * TAU) * 0.5 + 0.5;
+    return rip * 0.55 + fbm(NG.b, 64, u, v, 5) * 0.8;
+  };
+  const albedo = paint(512, (u, v) => {
+    const n = fbm(NG.b, 64, u, v, 5), c = fbm(NG.c, 64, u, v, 4);
+    const rip = hgt(u, v);
+    const dark = smooth(0.45, 0.85, c) * 0.5;
+    let r = 176 + (n - 0.5) * 60 + (rip - 0.5) * 26;
+    let g = 164 + (n - 0.5) * 56 + (rip - 0.5) * 24;
+    let b = 132 + (n - 0.5) * 46 + (rip - 0.5) * 18;
+    r = lerp(r, 70, dark); g = lerp(g, 88, dark); b = lerp(b, 74, dark);
+    return [r, g, b];
+  });
+  return { map: toTex(albedo, true, 14), bumpMap: normalMap(512, hgt, 3.2) };
+}
+
+/* cut faces for the section view */
+function texStrata() {
+  const c = paint(512, (u, v) => {
+    const warp = fbm(NG.a, 64, u, v, 4) * 0.11;
+    const band = (v + warp) * 11;
+    const i = Math.floor(band), fr = band - i;
+    const tone = 0.55 + 0.45 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1);
+    const grain = fbm(NG.b, 64, u * 3, v * 3, 3);
+    const base = (92 + tone * 58 + (grain - 0.5) * 40) * (0.82 + 0.18 * smooth(0.0, 0.25, fr));
+    return [base * 1.06, base * 0.97, base * 0.8];
+  });
+  return toTex(c, true, 1);
+}
+function texCut(base, line, hatch) {
+  const c = paint(256, (u, v) => {
+    const n = fbm(NG.a, 64, u, v, 4);
+    const k = 0.86 + (n - 0.5) * 0.35;
+    return [base[0] * k, base[1] * k, base[2] * k];
+  }, (ctx, s) => {
+    ctx.strokeStyle = line; ctx.lineWidth = 1.4;
+    for (let i = -s; i < s * 2; i += 14) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + s, s); ctx.stroke(); }
+    ctx.strokeStyle = hatch; ctx.lineWidth = 3;
+    for (let i = 0; i < 9; i++) { const p = (i + 0.5) * s / 9; ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(s, p); ctx.stroke(); }
+  });
+  return toTex(c, true, 1);
+}
+
+/* water detail normal + foam noise */
+function texWaterNormal() {
+  return normalMap(512, (u, v) => {
+    let s = 0, a = 0.5, f = 1;
+    for (let o = 0; o < 5; o++) { s += a * fbm(NG.c, 64, u * f, v * f, 2, 1); a *= 0.55; f *= 2; }
+    return s;
+  }, 5.5);
+}
+function texNoise() {
+  return toTex(paint(256, (u, v) => {
+    const a = fbm(NG.a, 64, u, v, 6), b = fbm(NG.b, 64, u, v, 5);
+    return [a * 255, b * 255, fbm(NG.c, 64, u, v, 5) * 255];
+  }), false);
+}
+
+/* weathered oak for lagoon bricole */
+function texWood() {
+  const albedo = paint(256, (u, v) => {
+    const g = fbm(NG.d, 32, u * 14, v * 0.7, 3), n = fbm(NG.a, 64, u, v, 4);
+    const moss = smooth(0.55, 0.8, fbm(NG.b, 64, u, v, 4)) * 0.6;
+    let r = 104 + (g - 0.5) * 70, gg = 78 + (g - 0.5) * 54, b = 52 + (g - 0.5) * 34;
+    r = lerp(r, 44, moss); gg = lerp(gg, 66, moss); b = lerp(b, 46, moss);
+    const k = 0.85 + n * 0.3; return [r * k, gg * k, b * k];
+  });
+  return { map: toTex(albedo, true), bumpMap: normalMap(256, (u, v) => fbm(NG.d, 32, u * 14, v * 0.7, 3), 2.5) };
+}
+function texRock() {
+  const albedo = paint(256, (u, v) => {
+    const n = fbm(NG.c, 64, u, v, 5), m = fbm(NG.a, 64, u, v, 4);
+    const g = 104 + (n - 0.5) * 90;
+    const moss = smooth(0.5, 0.8, m) * 0.5;
+    return [lerp(g * 1.02, 52, moss), lerp(g, 76, moss), lerp(g * 0.94, 58, moss)];
+  });
+  return { map: toTex(albedo, true), bumpMap: normalMap(256, (u, v) => fbm(NG.c, 64, u, v, 5), 3.5) };
+}
+
+/* distant Venice skyline: silhouettes, domes, campanile, lit windows */
+function texSkyline() {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  const r = mulberry32(21);
+  const base = c.height - 6;
+  const body = (x, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, base - h, w, h + 6); };
+  for (let pass = 0; pass < 2; pass++) {
+    const col = pass === 0 ? 'rgba(66,84,104,.55)' : 'rgba(40,52,66,.95)';
+    const scale = pass === 0 ? 0.55 : 1;
+    const off = pass === 0 ? 26 : 0;
+    for (let x = 0; x < c.width;) {
+      const w = 14 + r() * 44, h = (8 + r() * 22) * scale + off;
+      if (r() < 0.72) body(x, w, h, col);
+      if (r() < 0.16) { // dome
+        ctx.fillStyle = col; ctx.beginPath();
+        ctx.arc(x + w / 2, base - h, w * 0.42, Math.PI, 0); ctx.fill();
+        ctx.fillRect(x + w / 2 - 1.5, base - h - w * 0.42 - 9, 3, 10);
+      }
+      if (r() < 0.09) { // campanile
+        const ch = h + 46 * scale;
+        ctx.fillStyle = col; ctx.fillRect(x + w * 0.3, base - ch, w * 0.34, ch);
+        ctx.beginPath(); ctx.moveTo(x + w * 0.3, base - ch); ctx.lineTo(x + w * 0.47, base - ch - 20 * scale); ctx.lineTo(x + w * 0.64, base - ch); ctx.fill();
+      }
+      if (pass === 1) {
+        ctx.fillStyle = 'rgba(255,206,120,.85)';
+        for (let k = 0; k < 3; k++) if (r() < 0.5) ctx.fillRect(x + 4 + r() * (w - 8), base - h + 5 + r() * Math.max(2, h - 10), 2.2, 3);
+      }
+      x += w + r() * 5;
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
+/* ══════════ renderer / scene / camera ══════════ */
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.5;
+const FOG_AIR = new THREE.Color(0x8b98a3), FOG_SEA = new THREE.Color(0x0d3a4c);
+scene.fog = new THREE.FogExp2(FOG_AIR.clone(), 0.0011);
+
+const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.5, 5000);
+camera.position.set(92, 34, 96);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.06;
+controls.minDistance = 6; controls.maxDistance = 520;
+controls.maxPolarAngle = Math.PI * 0.97;
+controls.target.set(0, -4, -6);
+
+/* section cut: keeps everything with x < cutX */
+const cutPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 5000);
+const CLIP = [cutPlane];
+const repTex = (t, rx, ry = rx) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(rx, ry); return c; };
+
+/* ══════════ lights ══════════ */
+const SUN = new THREE.Vector3(-0.52, 0.42, 0.74).normalize();
+const sun = new THREE.DirectionalLight(0xffe0b8, 2.7);
+sun.position.copy(SUN).multiplyScalar(260);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -150, right: 150, top: 120, bottom: -120, near: 20, far: 620 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.35;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xa9c9e8, 0x1d2b2e, 0.85));
+
+/* ══════════ shared GLSL: sky + waves ══════════ */
+const SKY_GLSL = /* glsl */`
+uniform vec3 uSun; uniform float uTime; uniform float uStorm; uniform sampler2D uNoise;
+vec3 skyColor(vec3 d){
+  float h = clamp(d.y, 0.0, 1.0);
+  vec3 zen = mix(vec3(0.09,0.17,0.30), vec3(0.035,0.05,0.085), uStorm);
+  vec3 hor = mix(vec3(0.66,0.70,0.74), vec3(0.30,0.34,0.38), uStorm);
+  vec3 c = mix(hor, zen, pow(h, 0.42));
+  float sd = max(dot(d, uSun), 0.0);
+  c += vec3(1.0,0.72,0.42) * pow(sd, 18.0) * 0.45 * (1.0 - uStorm*0.75);
+  c += vec3(1.0,0.92,0.78) * pow(sd, 520.0) * 3.0 * (1.0 - uStorm);
+  vec2 uv = d.xz / (abs(d.y) + 0.16) * 0.11;
+  float n = texture2D(uNoise, uv + vec2(uTime*0.0035, 0.0)).r * 0.62
+          + texture2D(uNoise, uv*2.9 - vec2(uTime*0.006, 0.0)).g * 0.38;
+  float cl = smoothstep(0.46 - uStorm*0.22, 0.78, n) * smoothstep(-0.02, 0.22, d.y);
+  vec3 cc = mix(vec3(0.80,0.81,0.83), vec3(0.16,0.18,0.22), uStorm) * (0.55 + 0.7*n);
+  return mix(c, cc, cl*0.92);
+}`;
+const WAVE_GLSL = /* glsl */`
+uniform float uAmp; uniform float uChop; uniform vec2 uWindDir;
+float waveH(vec2 p, float t, out vec2 grad){
+  grad = vec2(0.0);
+  float h = 0.0;
+  vec2 d; float k, w, a, ph;
+  d = normalize(uWindDir);                k = 0.115; w = 1.05; a = 0.46; ph = dot(p,d)*k - t*w; h += a*sin(ph); grad += a*k*cos(ph)*d;
+  d = normalize(uWindDir + vec2(0.55,0.25)); k = 0.210; w = 1.45; a = 0.24; ph = dot(p,d)*k - t*w; h += a*sin(ph); grad += a*k*cos(ph)*d;
+  d = normalize(uWindDir + vec2(-0.62,0.48)); k = 0.390; w = 1.95; a = 0.12; ph = dot(p,d)*k - t*w + 1.7; h += a*sin(ph); grad += a*k*cos(ph)*d;
+  d = normalize(vec2(-0.3,1.0));           k = 0.740; w = 2.70; a = 0.055*uChop; ph = dot(p,d)*k - t*w + 4.1; h += a*sin(ph); grad += a*k*cos(ph)*d;
+  d = normalize(vec2(0.8,-0.6));           k = 1.330; w = 3.60; a = 0.030*uChop; ph = dot(p,d)*k - t*w + 2.3; h += a*sin(ph); grad += a*k*cos(ph)*d;
+  return h * uAmp;
+}`;
+
+/* ══════════ sky dome ══════════ */
+const T_NOISE = texNoise();
+const skyU = { uSun: { value: SUN }, uTime: { value: 0 }, uStorm: { value: 0.3 }, uNoise: { value: T_NOISE } };
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(2600, 48, 24),
+  new THREE.ShaderMaterial({
+    uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
+    fragmentShader: SKY_GLSL + `varying vec3 vDir;
+      void main(){ vec3 d = normalize(vDir); vec3 c = skyColor(d);
+        c = mix(c, vec3(0.20,0.26,0.30), smoothstep(0.02, -0.12, d.y));
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }));
+sky.renderOrder = -10; sky.frustumCulled = false;
+scene.add(sky);
+
+/* ══════════ seabed, moles, armour rock ══════════ */
+const TB = texSeabed();
+const seabedGeo = new THREE.PlaneGeometry(1600, 1600, 110, 110); seabedGeo.rotateX(-Math.PI / 2);
+{
+  const p = seabedGeo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    const dz = Math.max(0, Math.abs(z + 11) - 46), dx = Math.max(0, Math.abs(x) - 120);
+    const away = smooth(0, 130, Math.hypot(dz, dx));
+    const n = fbm(NG.a, 64, (x + 800) / 1600, (z + 800) / 1600, 4);
+    p.setY(i, (n - 0.5) * 9 * away - smooth(120, 420, Math.hypot(x, z)) * 5);
+  }
+  seabedGeo.computeVertexNormals();
+}
+const seabed = new THREE.Mesh(seabedGeo, new THREE.MeshStandardMaterial({
+  map: TB.map, bumpMap: TB.bumpMap, bumpScale: 1.6, roughness: 0.95, metalness: 0, clippingPlanes: CLIP, color: 0xb9c4c2,
+}));
+seabed.position.y = CFG.seabedY; seabed.receiveShadow = true;
+scene.add(seabed);
+
+const TR = texRock(), TC = texConcrete(), TS = texSteel(), TW = texWood();
+const rockMat = new THREE.MeshStandardMaterial({ map: TR.map, bumpMap: TR.bumpMap, bumpScale: 2.2, roughness: 0.92, clippingPlanes: CLIP });
+{
+  const shape = new THREE.Shape([new THREE.Vector2(-17, 0), new THREE.Vector2(17, 0), new THREE.Vector2(9, 15.5), new THREE.Vector2(-9, 15.5)]);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 560, bevelEnabled: false });
+  geo.translate(0, 0, -280);
+  const mat = new THREE.MeshStandardMaterial({
+    map: repTex(TR.map, 0.06), bumpMap: repTex(TR.bumpMap, 0.06), bumpScale: 3, roughness: 0.94, clippingPlanes: CLIP, color: 0xc8c4bb,
+  });
+  for (const sx of [-1, 1]) {
+    const m = new THREE.Mesh(geo, mat); m.position.set(sx * 116, CFG.seabedY - 0.5, 0);
+    m.castShadow = m.receiveShadow = true; scene.add(m);
+  }
+}
+/* rock armour either side of the caisson row */
+{
+  const N = 620, r = mulberry32(99);
+  const im = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 1), rockMat, N);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
+  for (let i = 0; i < N; i++) {
+    const band = r();
+    let x = (r() - 0.5) * 230, z;
+    if (band < 0.42) z = lerp(8.6, 26, Math.pow(r(), 1.4));
+    else if (band < 0.84) z = lerp(-30.6, -48, Math.pow(r(), 1.4));
+    else { x = (r() < 0.5 ? -1 : 1) * lerp(88, 104, r()); z = lerp(-34, 14, r()); }
+    const sc = 0.7 + r() * 1.5;
+    v.set(x, CFG.seabedY + sc * 0.25 - (Math.abs(z) > 20 ? (Math.abs(z) - 20) * 0.08 : 0), z);
+    e.set(r() * 6, r() * 6, r() * 6); q.setFromEuler(e); s.set(sc * (0.8 + r() * 0.6), sc * (0.6 + r() * 0.5), sc * (0.8 + r() * 0.6));
+    im.setMatrixAt(i, m4.compose(v, q, s));
+  }
+  im.receiveShadow = true; scene.add(im);
+}
+
+/* ══════════ caissons (concrete housings sunk in the seabed) ══════════ */
+const caissonShape = new THREE.Shape([
+  new THREE.Vector2(CFG.cZ0, CFG.cBot), new THREE.Vector2(CFG.cZ1, CFG.cBot),
+  new THREE.Vector2(CFG.cZ1, CFG.cTop), new THREE.Vector2(CFG.rZ1, CFG.cTop),
+  new THREE.Vector2(CFG.rZ1, CFG.rFloor), new THREE.Vector2(CFG.rZ0, CFG.rFloor),
+  new THREE.Vector2(CFG.rZ0, CFG.cTop), new THREE.Vector2(CFG.cZ0, CFG.cTop),
+]);
+const caissonGeo = new THREE.ExtrudeGeometry(caissonShape, { depth: CFG.pitch - 0.5, bevelEnabled: true, bevelSize: 0.14, bevelThickness: 0.14, bevelOffset: -0.14, bevelSegments: 1 });
+caissonGeo.rotateY(-Math.PI / 2); caissonGeo.translate((CFG.pitch - 0.5) / 2, 0, 0);
+const caissonMat = new THREE.MeshStandardMaterial({
+  map: repTex(TC.map, 0.11), roughnessMap: repTex(TC.roughnessMap, 0.11), bumpMap: repTex(TC.bumpMap, 0.11), bumpScale: 2.4,
+  roughness: 1, metalness: 0.02, clippingPlanes: CLIP, color: 0xd4d2cc,
+});
+const darkSteel = new THREE.MeshStandardMaterial({ color: 0x2a333b, roughness: 0.45, metalness: 0.85, clippingPlanes: CLIP });
+const pipeMat = new THREE.MeshStandardMaterial({ color: 0x3d5568, roughness: 0.35, metalness: 0.9, clippingPlanes: CLIP });
+
+const barrier = new THREE.Group(); scene.add(barrier);
+const caissons = [], gates = [];
+
+for (let i = 0; i < CFG.N; i++) {
+  const g = new THREE.Group(); g.position.x = gateX(i); barrier.add(g);
+  const c = new THREE.Mesh(caissonGeo, caissonMat); c.castShadow = c.receiveShadow = true; g.add(c);
+  /* hinge bearings in the gaps either side of the gate */
+  for (const sx of [-1, 1]) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 3.0, 3.2), darkSteel);
+    b.position.set(sx * (CFG.gateW / 2 + 0.36), CFG.hingeY + 0.3, CFG.hingeZ + 0.2); b.castShadow = true; g.add(b);
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.9, 14), pipeMat);
+    pin.rotation.z = Math.PI / 2; pin.position.set(sx * (CFG.gateW / 2 + 0.36), CFG.hingeY, CFG.hingeZ); g.add(pin);
+  }
+  caissons.push(g);
+}
+
+/* compressed-air header along the sea-side wall + a riser into every caisson */
+{
+  const pts = [];
+  for (let i = 0; i <= 40; i++) { const x = lerp(-97, 97, i / 40); pts.push(new THREE.Vector3(x, CFG.cTop + 0.62, CFG.cZ1 - 1.5 + Math.sin(i * 0.9) * 0.18)); }
+  const header = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, 0.42, 12, false), pipeMat);
+  header.castShadow = true; barrier.add(header);
+  const flangeGeo = new THREE.CylinderGeometry(0.62, 0.62, 0.28, 14); flangeGeo.rotateZ(Math.PI / 2);
+  const fl = new THREE.InstancedMesh(flangeGeo, pipeMat, 41), m4 = new THREE.Matrix4();
+  for (let i = 0; i <= 40; i++) fl.setMatrixAt(i, m4.makeTranslation(lerp(-97, 97, i / 40), CFG.cTop + 0.62, CFG.cZ1 - 1.5 + Math.sin(i * 0.9) * 0.18));
+  barrier.add(fl);
+}
+const valveLamps = [];
+for (let i = 0; i < CFG.N; i++) {
+  const x = gateX(i) + 3.2;
+  const riser = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    new THREE.Vector3(x, CFG.cTop + 0.62, CFG.cZ1 - 1.5), new THREE.Vector3(x, CFG.cTop + 0.2, CFG.cZ1 - 2.4),
+    new THREE.Vector3(x, CFG.cTop - 1.6, CFG.cZ1 - 2.9), new THREE.Vector3(x, CFG.hingeY + 1.9, CFG.rZ1 - 1.1),
+    new THREE.Vector3(x, CFG.hingeY + 0.6, CFG.hingeZ + 2.2),
+  ]), 40, 0.2, 10, false), pipeMat);
+  barrier.add(riser);
+  const valve = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.15, 1.3), darkSteel);
+  valve.position.set(x, CFG.cTop + 0.75, CFG.cZ1 - 1.5); valve.castShadow = true; barrier.add(valve);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x33ff88, emissiveIntensity: 0.2, clippingPlanes: CLIP }));
+  lamp.position.set(x, CFG.cTop + 1.45, CFG.cZ1 - 1.5); barrier.add(lamp); valveLamps.push(lamp);
+}
+
+/* ══════════ the gates: hollow yellow steel flaps hinged on the caisson ══════════ */
+function rrPath(Ctor, x0, y0, x1, y1, r) {
+  const s = new Ctor();
+  s.moveTo(x0 + r, y0); s.lineTo(x1 - r, y0); s.absarc(x1 - r, y0 + r, r, -Math.PI / 2, 0, false);
+  s.lineTo(x1, y1 - r); s.absarc(x1 - r, y1 - r, r, 0, Math.PI / 2, false);
+  s.lineTo(x0 + r, y1); s.absarc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI, false);
+  s.lineTo(x0, y0 + r); s.absarc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5, false);
+  return s;
+}
+const L = CFG.gateL, T = CFG.gateT, WL = CFG.wall;
+const gateShape = rrPath(THREE.Shape, 0, 0, L, T, 0.55);
+gateShape.holes.push(rrPath(THREE.Path, WL, WL, L - WL, T - WL, 0.22));
+const gateGeo = new THREE.ExtrudeGeometry(gateShape, { depth: CFG.gateW, bevelEnabled: true, bevelSize: 0.09, bevelThickness: 0.09, bevelOffset: -0.09, bevelSegments: 1, curveSegments: 6 });
+gateGeo.rotateY(Math.PI / 2); gateGeo.translate(-CFG.gateW / 2, 0, 0);
+const gateCapGeo = new THREE.ShapeGeometry(gateShape, 8); gateCapGeo.rotateY(Math.PI / 2); gateCapGeo.translate(0.03, 0, 0);
+const caissonCapGeo = new THREE.ShapeGeometry(caissonShape); caissonCapGeo.rotateY(-Math.PI / 2); caissonCapGeo.translate(0.02, 0, 0);
+
+const gateBaseMat = new THREE.MeshStandardMaterial({
+  map: repTex(TS.map, 0.085), roughnessMap: repTex(TS.roughnessMap, 0.085), bumpMap: repTex(TS.bumpMap, 0.085), bumpScale: 1.3,
+  roughness: 1, metalness: 0.38, emissive: 0xffa800, emissiveIntensity: 0, clippingPlanes: CLIP,
+});
+const ballastMat = new THREE.MeshStandardMaterial({ color: 0x1b6f92, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.82, side: THREE.DoubleSide, clippingPlanes: CLIP });
+const anodeMat = new THREE.MeshStandardMaterial({ color: 0xb9c2c8, roughness: 0.5, metalness: 0.8, clippingPlanes: CLIP });
+const ballastGeo = new THREE.BoxGeometry(1, 1, 1); ballastGeo.translate(0, 0, -0.5);
+const ribGeo = new THREE.BoxGeometry(0.46, T + 0.28, L + 0.2);
+const anodeGeo = new THREE.BoxGeometry(0.9, 0.22, 0.5);
+const shaftGeo = new THREE.CylinderGeometry(0.5, 0.5, CFG.gateW + 1.1, 18); shaftGeo.rotateZ(Math.PI / 2);
+
+for (let i = 0; i < CFG.N; i++) {
+  const pivot = new THREE.Group();
+  pivot.position.set(gateX(i), CFG.hingeY, CFG.hingeZ);
+  barrier.add(pivot);
+  const mat = gateBaseMat.clone();
+  const body = new THREE.Mesh(gateGeo, mat);
+  body.castShadow = body.receiveShadow = true; body.userData.gate = i;
+  pivot.add(body);
+  for (const lx of [-7.2, -2.4, 2.4, 7.2]) { const r = new THREE.Mesh(ribGeo, mat); r.position.set(lx, T / 2, -L / 2); r.castShadow = true; pivot.add(r); }
+  for (let k = 0; k < 7; k++) { const a = new THREE.Mesh(anodeGeo, anodeMat); a.position.set((k % 2 ? 3.4 : -3.4), T + 0.12, -3 - k * 3.2); pivot.add(a); }
+  const shaft = new THREE.Mesh(shaftGeo, darkSteel); shaft.castShadow = true; pivot.add(shaft);
+  const ballast = new THREE.Mesh(ballastGeo, ballastMat); pivot.add(ballast);
+  if (Math.abs(gateX(i)) < 0.01) {
+    const cap = new THREE.Mesh(gateCapGeo, new THREE.MeshStandardMaterial({ map: repTex(TS.map, 0.2), roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide, emissive: 0x332200 }));
+    pivot.add(cap); gates.cap = cap;
+  }
+  gates.push({ pivot, body, mat, ballast });
+}
+const gateBodies = gates.map((g) => g.body);
+
+/* ballast: sea water inside the hollow gate is pushed out by compressed air */
+function setBallast(i, air) {
+  const b = gates[i].ballast;
+  const len = (L - 2 * WL - 0.12) * (1 - air);
+  b.position.set(0, T / 2, -WL - 0.06);
+  b.scale.set(CFG.gateW - 2 * WL - 0.12, T - 2 * WL - 0.12, Math.max(len, 0.001));
+  b.visible = len > 0.05;
+}
+
+/* air bubbles released inside the gates while they are being blown */
+const BUB_PER = 34, BUB_N = CFG.N * BUB_PER;
+const bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6),
+  new THREE.MeshBasicMaterial({ color: 0xdcf7ff, transparent: true, opacity: 0.55, depthWrite: false, clippingPlanes: CLIP }), BUB_N);
+bubbles.frustumCulled = false; scene.add(bubbles);
+const bub = [];
+{
+  const r = mulberry32(5);
+  for (let i = 0; i < BUB_N; i++) bub.push({ g: Math.floor(i / BUB_PER), u: r(), sp: 0.35 + r() * 0.8, ph: r(), r: 0.07 + r() * 0.16, x: (r() - 0.5) * (CFG.gateW - 1.4), w: r() * TAU });
+}
+const _bv = new THREE.Vector3(), _bm = new THREE.Matrix4(), _bs = new THREE.Vector3();
+function updateBubbles(dt, activity) {
+  for (let i = 0; i < BUB_N; i++) {
+    const b = bub[i];
+    b.ph = (b.ph + dt * b.sp * (0.4 + activity * 1.6)) % 1;
+    const v = b.ph;
+    _bv.set(b.x + Math.sin(b.w + b.ph * 9) * 0.25, WL + 0.25 + v * (T - 2 * WL - 0.5), -WL - 0.4 - b.u * (L - 2 * WL - 0.8));
+    _bv.applyMatrix4(gates[b.g].pivot.matrixWorld);
+    const s = b.r * (0.35 + v * 1.1) * activity;
+    _bs.set(s, s, s);
+    bubbles.setMatrixAt(i, _bm.compose(_bv, _bq, _bs));
+  }
+  bubbles.instanceMatrix.needsUpdate = true;
+  bubbles.visible = activity > 0.02;
+}
+const _bq = new THREE.Quaternion();
+
+/* ══════════ section caps (cross-section view) ══════════ */
+const T_STRATA = texStrata();
+const capGroup = new THREE.Group(); scene.add(capGroup);
+{
+  const sb = new THREE.Shape([new THREE.Vector2(-320, -70), new THREE.Vector2(320, -70), new THREE.Vector2(320, CFG.seabedY), new THREE.Vector2(-320, CFG.seabedY)]);
+  sb.holes.push(new THREE.Path([new THREE.Vector2(CFG.cZ0, CFG.cBot), new THREE.Vector2(CFG.cZ1, CFG.cBot), new THREE.Vector2(CFG.cZ1, CFG.cTop), new THREE.Vector2(CFG.cZ0, CFG.cTop)]));
+  const g = new THREE.ShapeGeometry(sb); g.rotateY(-Math.PI / 2); g.translate(0.02, 0, 0);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: repTex(T_STRATA, 0.012, 0.03), roughness: 0.95, side: THREE.DoubleSide }));
+  capGroup.add(m);
+  const c = new THREE.Mesh(caissonCapGeo, new THREE.MeshStandardMaterial({ map: texCut([150, 146, 136], 'rgba(40,40,40,.35)', 'rgba(255,255,255,.06)'), roughness: 0.9, side: THREE.DoubleSide }));
+  c.scale.set(1, 1, 1); capGroup.add(c);
+  capGroup.visible = false;
+}
+
+/* ══════════ water: Adriatic surface, lagoon surface, the step between them ══════════ */
+const U = {
+  uTime: { value: 0 }, uStorm: { value: 0.3 }, uSun: { value: SUN }, uNoise: { value: T_NOISE },
+  uChop: { value: 1 }, uWindDir: { value: new THREE.Vector2(-0.25, -1) },
+  uCutX: { value: 5000 }, uFogColor: { value: scene.fog.color }, uFogDensity: { value: 0.0011 },
+};
+function waterGeo(sign, halfX, reach, nx, nz, pw) {
+  const pos = new Float32Array((nx + 1) * (nz + 1) * 3), idx = [];
+  let k = 0;
+  for (let j = 0; j <= nz; j++) {
+    const z = sign * Math.pow(j / nz, pw) * reach;
+    for (let i = 0; i <= nx; i++) {
+      const s = i / nx * 2 - 1;
+      pos[k++] = Math.sign(s) * Math.pow(Math.abs(s), pw) * halfX; pos[k++] = 0; pos[k++] = z;
+    }
+  }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+    if (sign > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  return g;
+}
+const T_WN = texWaterNormal();
+const WATER_VERT = `uniform float uTime;` + WAVE_GLSL + /* glsl */`
+uniform float uLevel; varying vec3 vWorld;
+void main(){
+  vec3 p = position; vec2 g; float h = waveH(p.xz, uTime, g);
+  p.y = uLevel + h; vWorld = p;
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}`;
+const WATER_FRAG = SKY_GLSL + WAVE_GLSL + /* glsl */`
+uniform float uLevel, uSplit, uSide, uCutX, uDetail, uBarrierFoam, uFogDensity, uWhite;
+uniform vec3 uDeep, uShallow, uFogColor;
+uniform sampler2D uNormalMap;
+varying vec3 vWorld;
+void main(){
+  if (vWorld.x > uCutX) discard;
+  if (uSide > 0.0 ? vWorld.z < uSplit : vWorld.z > uSplit) discard;
+  vec2 g; float h = waveH(vWorld.xz, uTime, g);
+  vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
+  vec2 u1 = vWorld.xz * 0.043 + vec2(uTime * 0.021, uTime * 0.013);
+  vec2 u2 = vWorld.xz * 0.115 - vec2(uTime * 0.033, -uTime * 0.018);
+  vec3 d1 = texture2D(uNormalMap, u1).xyz * 2.0 - 1.0, d2 = texture2D(uNormalMap, u2).xyz * 2.0 - 1.0;
+  n = normalize(n + vec3(d1.x + d2.x, 0.0, d1.y + d2.y) * uDetail);
+  vec3 V = normalize(cameraPosition - vWorld);
+  float dist = length(cameraPosition - vWorld);
+  vec3 col; float alpha;
+  if (gl_FrontFacing) {
+    float ndv = max(dot(n, V), 0.0);
+    float fres = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
+    vec3 R = reflect(-V, n); R.y = abs(R.y);
+    vec3 refl = skyColor(normalize(R));
+    vec3 base = mix(uDeep, uShallow, clamp(0.45 + h * 0.22, 0.0, 1.0));
+    col = mix(base, refl, clamp(fres, 0.0, 1.0));
+    col += vec3(1.0, 0.93, 0.8) * pow(max(dot(normalize(R), uSun), 0.0), 260.0) * 3.2 * (1.0 - uStorm * 0.85);
+    float f1 = texture2D(uNoise, vWorld.xz * 0.045 + vec2(uTime * 0.012, 0.0)).r;
+    float f2 = texture2D(uNoise, vWorld.xz * 0.16 - vec2(0.0, uTime * 0.02)).g;
+    float steep = smoothstep(0.10, 0.34, length(g));
+    float nearB = smoothstep(16.0, 0.0, abs(vWorld.z - uSplit)) * uBarrierFoam;
+    float foam = smoothstep(0.58, 0.92, f1 * 0.65 + f2 * 0.35 + steep * 0.42 * uWhite + nearB * 0.55);
+    col = mix(col, vec3(0.93, 0.97, 0.99), foam * 0.9);
+    alpha = mix(0.7, 0.97, clamp(fres + foam, 0.0, 1.0));
+  } else {
+    float ndv = max(dot(-n, V), 0.0);
+    col = mix(vec3(0.015, 0.11, 0.16), vec3(0.50, 0.80, 0.86), pow(ndv, 2.5));
+    col += vec3(0.5, 0.8, 0.9) * pow(ndv, 14.0) * 0.6;
+    alpha = 0.88;
+  }
+  float fogF = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
+  col = mix(col, uFogColor, fogF);
+  gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+function makeWater(side, deep, shallow) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: {
+      ...U, uAmp: { value: 0.5 }, uLevel: { value: 0 }, uSplit: { value: 0 }, uSide: { value: side },
+      uNormalMap: { value: T_WN }, uDetail: { value: 0.34 }, uBarrierFoam: { value: 0 }, uWhite: { value: 1 },
+      uDeep: { value: new THREE.Color(deep) }, uShallow: { value: new THREE.Color(shallow) },
+    },
+    vertexShader: WATER_VERT, fragmentShader: WATER_FRAG,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(waterGeo(side, 560, 620, 150, 96, 2.3), m);
+  mesh.frustumCulled = false; mesh.renderOrder = side > 0 ? 2 : 1;
+  scene.add(mesh);
+  return mesh;
+}
+const seaMesh = makeWater(1, 0x0a3149, 0x2f8f9c);
+const lagMesh = makeWater(-1, 0x104f52, 0x4fb094);
+
+/* the wall of water held back by the raised gates */
+const curtain = new THREE.Mesh(new THREE.PlaneGeometry(1100, 1, 80, 1), new THREE.ShaderMaterial({
+  uniforms: { ...U, uTop: { value: 0 }, uBot: { value: 0 } },
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: `uniform float uTop, uBot; varying vec3 vW;
+    void main(){ vec3 p = vec3(position.x, mix(uBot, uTop, position.y + 0.5), 0.0); vW = p;
+      gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+  fragmentShader: `uniform float uCutX, uTime, uTop, uBot; uniform sampler2D uNoise; varying vec3 vW;
+    void main(){ if (vW.x > uCutX) discard;
+      float f = (vW.y - uBot) / max(uTop - uBot, 0.001);
+      float n = texture2D(uNoise, vec2(vW.x * 0.05, f * 0.6 + uTime * 0.12)).r;
+      vec3 c = mix(vec3(0.03, 0.20, 0.28), vec3(0.35, 0.72, 0.80), f * 0.8 + n * 0.3);
+      c = mix(c, vec3(0.95, 0.98, 1.0), smoothstep(0.75, 1.0, f + n * 0.35) * 0.8);
+      gl_FragColor = vec4(c, 0.82);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+}));
+curtain.frustumCulled = false; curtain.renderOrder = 3; scene.add(curtain);
+
+/* water body revealed by the section cut */
+const waterCap = new THREE.Mesh((() => {
+  const g = new THREE.PlaneGeometry(640, 76, 1, 1); g.rotateY(-Math.PI / 2); g.translate(0, -32, 0); return g;
+})(), new THREE.ShaderMaterial({
+  uniforms: { ...U, uSea: { value: 0 }, uLag: { value: 0 }, uSplit: { value: 0 }, uAmpSea: { value: 0.5 }, uAmpLag: { value: 0.2 } },
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: WAVE_GLSL + `uniform float uSea, uLag, uSplit, uAmpSea, uAmpLag, uTime; uniform sampler2D uNoise; varying vec3 vW;
+    void main(){
+      float sea = step(uSplit, vW.z);
+      float lvl = mix(uLag, uSea, sea), amp = mix(uAmpLag, uAmpSea, sea);
+      vec2 g; float h = waveH(vec2(0.0, vW.z), uTime, g) * amp;
+      float top = lvl + h;
+      if (vW.y > top) discard;
+      float d = top - vW.y;
+      vec3 c = mix(vec3(0.16, 0.52, 0.60), vec3(0.015, 0.10, 0.17), smoothstep(0.0, 10.0, d));
+      float n = texture2D(uNoise, vec2(vW.z * 0.035 + uTime * 0.01, vW.y * 0.06)).r;
+      c += vec3(0.05, 0.09, 0.09) * n;
+      c = mix(c, vec3(0.92, 0.98, 1.0), smoothstep(0.3, 0.0, d));
+      gl_FragColor = vec4(c, 0.88);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+}));
+waterCap.renderOrder = 4; waterCap.visible = false; scene.add(waterCap);
+
+/* ══════════ lagoon scenery: Venice skyline, bricole, lighthouse, control cabin ══════════ */
+{
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(1300, 92),
+    new THREE.MeshBasicMaterial({ map: texSkyline(), transparent: true, depthWrite: false, opacity: 0.85 }));
+  sky.position.set(0, 44, -430); sky.renderOrder = -5; scene.add(sky);
+
+  const r = mulberry32(41), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
+  const posts = [];
+  for (let c = 0; c < 16; c++) {
+    const cx = (r() - 0.5) * 300, cz = -70 - r() * 210;
+    for (let k = 0; k < 3; k++) posts.push([cx + (r() - 0.5) * 2.2, cz + (r() - 0.5) * 2.2, 0.06 + r() * 0.07, r() * TAU]);
+  }
+  const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.42, 0.5, 17, 10),
+    new THREE.MeshStandardMaterial({ map: TW.map, bumpMap: TW.bumpMap, bumpScale: 2, roughness: 0.9 }), posts.length);
+  posts.forEach((p, i) => {
+    v.set(p[0], -3.2, p[1]); q.setFromEuler(new THREE.Euler(p[2], p[3], p[2] * 0.7));
+    im.setMatrixAt(i, m4.compose(v, q, s));
+  });
+  im.castShadow = true; scene.add(im);
+
+  const lh = new THREE.Mesh(new THREE.LatheGeometry([
+    [3.4, 0], [3.4, 1.3], [2.3, 1.7], [1.8, 9.2], [2.5, 9.7], [2.5, 10.8], [1.6, 11.2], [1.6, 12.9], [2.0, 13.3], [0.01, 14.4],
+  ].map((p) => new THREE.Vector2(p[0], p[1])), 24),
+    new THREE.MeshStandardMaterial({ map: repTex(TC.map, 0.3), roughness: 0.7, color: 0xf2ede4 }));
+  lh.position.set(116, 4.0, 268); lh.castShadow = true; scene.add(lh);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(1.98, 2.14, 2.4, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0xb03a2a, roughness: 0.6 }));
+  band.position.set(116, 9.2, 268); scene.add(band);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 12), new THREE.MeshStandardMaterial({ color: 0x221a08, emissive: 0xffd27a, emissiveIntensity: 2.4 }));
+  lamp.position.set(116, 15.6, 268); scene.add(lamp);
+  const beacon = new THREE.PointLight(0xffcf7a, 60, 120, 2); beacon.position.copy(lamp.position); scene.add(beacon);
+
+  const wc = document.createElement('canvas'); wc.width = 256; wc.height = 128;
+  const g2 = wc.getContext('2d'), rr = mulberry32(8);
+  g2.fillStyle = '#6f6a62'; g2.fillRect(0, 0, 256, 128);
+  const em = document.createElement('canvas'); em.width = 256; em.height = 128;
+  const g3 = em.getContext('2d'); g3.fillStyle = '#000'; g3.fillRect(0, 0, 256, 128);
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 9; x++) {
+    const lit = rr() < 0.55;
+    g2.fillStyle = lit ? '#ffd48a' : '#1c2a33'; g2.fillRect(12 + x * 27, 18 + y * 34, 16, 20);
+    if (lit) { g3.fillStyle = '#ffc46a'; g3.fillRect(12 + x * 27, 18 + y * 34, 16, 20); }
+  }
+  g2.fillStyle = '#3d3a36'; g2.fillRect(0, 0, 256, 8);
+  const wmap = new THREE.CanvasTexture(wc), wem = new THREE.CanvasTexture(em);
+  wmap.colorSpace = THREE.SRGBColorSpace; wem.colorSpace = THREE.SRGBColorSpace;
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(18, 8, 26), new THREE.MeshStandardMaterial({ map: wmap, emissiveMap: wem, emissive: 0xffffff, emissiveIntensity: 1.4, roughness: 0.8 }));
+  cab.position.set(-116, 8.0, -64); cab.castShadow = true; cab.receiveShadow = true; scene.add(cab);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 12, 8), darkSteel); mast.position.set(-116, 18, -64); scene.add(mast);
+}
+
+/* ══════════ simulation ══════════ */
+const el = {
+  surge: $('surge'), surgeOut: $('surgeOut'), wave: $('wave'), waveOut: $('waveOut'), wind: $('wind'), windOut: $('windOut'),
+  air: $('air'), airOut: $('airOut'), tAng: $('tAng'), tSea: $('tSea'), tLag: $('tLag'), tDh: $('tDh'), tBar: $('tBar'),
+  tBarFill: $('tBarFill'), tStat: $('tStat'), insp: $('insp'), rail: $('rail'),
+};
+const sgn = (v, d = 2) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d) + ' m';
+function setPhase(p) {
+  if (S.phase === p) return;
+  S.phase = p;
+  document.querySelectorAll('#phaseSeg button').forEach((b) => b.classList.toggle('on', b.dataset.phase === p));
+  if (audio.on) clunk();
+}
+function setSection(on) { S.section = on; $('sectionBtn').classList.toggle('on', on); }
+function setManual() {
+  S.manual = true;
+  document.querySelectorAll('#phaseSeg button').forEach((b) => b.classList.remove('on'));
+}
+
+S.airPrev = 0; S.airRate = 0; S.k = 0; S.camUnder = false;
+function stepSim(dt) {
+  S.t += dt;
+  /* phase machine — automatic unless the user took over the air valve */
+  if (!S.manual) {
+    if (S.phase === 'rest' && S.surge > 1.10) setPhase('raise');
+    else if (S.phase === 'raise' && S.air >= 0.995) setPhase('operate');
+    else if (S.phase === 'operate' && S.surge < 0.75) setPhase('lower');
+    else if (S.phase === 'lower' && S.air <= 0.005) setPhase('rest');
+    const rate = S.phase === 'raise' ? 0.085 : S.phase === 'lower' ? 0.11 : 0;
+    S.air = clamp(S.air + rate * dt, 0, 1);
+  }
+  S.airRate = dt > 0 ? (S.air - S.airPrev) / dt : 0; S.airPrev = S.air;
+
+  /* sea level = surge + a little astronomical tide */
+  S.sea = damp(S.sea, S.surge + Math.sin(S.t * 0.21) * 0.04, 2.5, dt);
+
+  /* gate angle: buoyancy from the air fraction, spring-damped, plus wave sway */
+  const up = smooth(0.04, 0.9, S.air);
+  const target = CFG.maxAngle * up + Math.sin(S.t * 1.25) * 0.004 * S.wave * up;
+  S.angVel += ((target - S.angle) * 16 - S.angVel * 6.2) * dt;
+  S.angle = clamp(S.angle + S.angVel * dt, 0, CFG.maxAngle + 0.02);
+  S.crestY = CFG.hingeY + L * Math.sin(S.angle) + T * Math.cos(S.angle);
+
+  /* how much of the surge the barrier actually holds back */
+  const raised = smooth(0.08, 0.3, S.angle);
+  const over = clamp((S.sea - S.crestY) / 1.0, 0, 1);
+  const k = raised * (1 - over);
+  S.k = k;
+  const lagT = lerp(S.sea, Math.min(S.sea, 0.32), k);
+  S.lagoon = damp(S.lagoon, lagT, lerp(1.3, 0.55, k), dt);
+
+  /* where the raised gate pierces the surface = the water step */
+  let split = 0;
+  if (S.angle > 0.02) {
+    const s = clamp((S.sea - CFG.hingeY) / Math.sin(S.angle), 0, L);
+    split = -s * Math.cos(S.angle);
+  }
+  S.splitZ = damp(S.splitZ, clamp(split, -L, 0) * k, 7, dt);
+}
+
+/* ══════════ camera presets ══════════ */
+const CAMS = {
+  hero: { p: [92, 34, 96], t: [0, -4, -6] },
+  section: { p: [82, 5, -11], t: [0, -7.5, -11], section: true },
+  sea: { p: [36, 7.5, 122], t: [0, -3, -8] },
+  lagoon: { p: [-54, 14, -120], t: [0, -3, -8] },
+  under: { p: [17, -7.4, 36], t: [-8, -12.4, -6] },
+  hinge: { p: [15.5, -9.4, 13.5], t: [0, -14.4, -1.5] },
+  top: { p: [0, 255, 2], t: [0, 0, -4] },
+};
+const tw = { on: false, t: 0, dur: 1.8, p0: new THREE.Vector3(), p1: new THREE.Vector3(), t0: new THREE.Vector3(), t1: new THREE.Vector3() };
+function flyTo(name) {
+  const c = CAMS[name]; if (!c) return;
+  tw.on = true; tw.t = 0;
+  tw.p0.copy(camera.position); tw.p1.set(...c.p);
+  tw.t0.copy(controls.target); tw.t1.set(...c.t);
+  controls.enabled = false;
+  setSection(!!c.section);
+  document.querySelectorAll('#cams button').forEach((b) => b.classList.toggle('on', b.dataset.cam === name));
+}
+controls.addEventListener('start', () => { tw.on = false; controls.enabled = true; });
+
+/* ══════════ picking ══════════ */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let downX = 0, downY = 0, hoverX = 0, hoverY = 0, hoverDirty = false, curCut = 5000;
+function pick(x, y) {
+  ptr.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(gateBodies, false).find((h) => h.point.x <= curCut + 0.05);
+  return hit ? hit.object.userData.gate : -1;
+}
+canvas.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; });
+canvas.addEventListener('pointerup', (e) => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return;
+  const i = pick(e.clientX, e.clientY);
+  S.selected = i;
+  renderInspect();
+});
+canvas.addEventListener('pointermove', (e) => { hoverX = e.clientX; hoverY = e.clientY; hoverDirty = true; });
+canvas.addEventListener('pointerleave', () => { S.hover = -1; });
+
+function renderInspect() {
+  const i = S.selected;
+  if (i < 0) {
+    el.insp.innerHTML = 'Click any yellow gate in the 3D view to read its hinge, ballast and load state.';
+    return;
+  }
+  const dh = Math.max(0, S.sea - S.lagoon);
+  const load = 0.5 * 1025 * 9.81 * dh * dh * CFG.gateW / 1000;
+  el.insp.innerHTML = `<b>Gate ${String(i + 1).padStart(2, '0')}</b> · ${CFG.gateW} × ${L} × ${T} m hollow steel flap
+    <div class="k">
+      <span>hinge</span><span>sea-side caisson edge, 2 bearings</span>
+      <span>ballast water</span><span>${Math.round((1 - S.air) * 100)} %</span>
+      <span>air fraction</span><span>${Math.round(S.air * 100)} %</span>
+      <span>angle</span><span>${(S.angle * 180 / Math.PI).toFixed(1)}°</span>
+      <span>crest</span><span>${sgn(S.crestY, 1)}</span>
+      <span>head load</span><span>${load.toFixed(0)} kN</span>
+    </div>`;
+}
+
+/* ══════════ HUD wiring ══════════ */
+el.surge.addEventListener('input', () => { S.surge = parseFloat(el.surge.value); el.surgeOut.textContent = sgn(S.surge); });
+el.wave.addEventListener('input', () => { S.wave = parseFloat(el.wave.value); el.waveOut.textContent = S.wave.toFixed(2) + ' m'; });
+el.wind.addEventListener('input', () => { S.wind = parseFloat(el.wind.value); el.windOut.textContent = Math.round(S.wind) + ' km/h'; });
+el.air.addEventListener('input', () => { setManual(); S.air = parseFloat(el.air.value) / 100; });
+document.querySelectorAll('#phaseSeg button').forEach((b) => b.addEventListener('click', () => { S.manual = false; setPhase(b.dataset.phase); }));
+document.querySelectorAll('#cams button').forEach((b) => b.addEventListener('click', () => flyTo(b.dataset.cam)));
+$('sectionBtn').addEventListener('click', () => setSection(!S.section));
+$('toggleRail').addEventListener('click', () => {
+  const c = el.rail.classList.toggle('collapsed');
+  $('toggleRail').textContent = c ? '›' : '‹';
+  applyOffset();
+});
+$('audioBtn').addEventListener('click', () => {
+  if (!audio.ctx) initAudio();
+  audio.on = !audio.on;
+  if (audio.on) audio.ctx.resume();
+  $('audioBtn').textContent = 'Sound: ' + (audio.on ? 'on' : 'off');
+  $('audioBtn').classList.toggle('on', audio.on);
+});
+function applyOffset() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const shift = el.rail.classList.contains('collapsed') ? 0 : Math.min(140, w * 0.095);
+  camera.aspect = w / h;
+  camera.setViewOffset(w, h, -shift, 0, w, h);
+  renderer.setSize(w, h, false);
+}
+window.addEventListener('resize', applyOffset);
+applyOffset();
+$('tag').textContent = 'Malamocco inlet · 9 of 19 gates shown · real gates 20–30 m wide, 18–28 m long';
+
+function updateHud() {
+  el.airOut.textContent = Math.round(S.air * 100) + ' %';
+  if (document.activeElement !== el.air) el.air.value = Math.round(S.air * 100);
+  el.tAng.textContent = (S.angle * 180 / Math.PI).toFixed(1) + '°';
+  el.tSea.textContent = sgn(S.sea);
+  el.tLag.textContent = sgn(S.lagoon);
+  const dh = S.sea - S.lagoon;
+  el.tDh.textContent = sgn(dh);
+  el.tDh.className = dh > 0.6 ? 'w' : '';
+  const bar = S.air * (1.5 + 0.1 * Math.max(0, dh));
+  el.tBar.textContent = bar.toFixed(2) + ' bar';
+  el.tBarFill.style.width = (S.air * 100).toFixed(1) + '%';
+  let st;
+  if (S.manual) st = 'Manual air control';
+  else if (S.phase === 'rest') st = 'Gates resting in caissons';
+  else if (S.phase === 'raise') st = 'Injecting air — gates rising';
+  else if (S.phase === 'lower') st = 'Venting air — gates lowering';
+  else st = 'Barrier closed — holding the surge';
+  if (S.angle > 0.15 && S.k < 0.4) st = 'Overtopping — surge above the crest';
+  el.tStat.textContent = st;
+  if (S.selected >= 0) renderInspect();
+}
+
+/* ══════════ synthesised sound: sea, wind, air hiss, machinery ══════════ */
+const audio = { on: false, ctx: null };
+function initAudio() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new Ctx();
+  const master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 16000; lp.connect(master);
+  const len = ctx.sampleRate * 4, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.6; }
+  const mk = (type, freq, q) => {
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain(); g.gain.value = 0;
+    src.connect(f); f.connect(g); g.connect(lp); src.start(0, Math.random() * 2);
+    return { f, g };
+  };
+  audio.sea = mk('lowpass', 420, 0.6); audio.wind = mk('bandpass', 700, 1.4);
+  audio.hiss = mk('highpass', 2600, 0.7); audio.rumble = mk('lowpass', 90, 1.0);
+  const hum = ctx.createOscillator(); hum.type = 'sawtooth'; hum.frequency.value = 47;
+  const hf = ctx.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 170;
+  const hg = ctx.createGain(); hg.gain.value = 0;
+  hum.connect(hf); hf.connect(hg); hg.connect(lp); hum.start();
+  Object.assign(audio, { ctx, master, lp, hum: hg });
+}
+function clunk() {
+  const a = audio; if (!a.ctx) return;
+  const t = a.ctx.currentTime, o = a.ctx.createOscillator(), g = a.ctx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(36, t + 0.26);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.45, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+  o.connect(g); g.connect(a.lp); o.start(t); o.stop(t + 0.46);
+}
+function updateAudio() {
+  const a = audio; if (!a.ctx) return;
+  const t = a.ctx.currentTime, set = (p, v) => p.setTargetAtTime(v, t, 0.18);
+  set(a.master.gain, a.on ? (S.camUnder ? 0.6 : 0.5) : 0);
+  set(a.lp.frequency, S.camUnder ? 480 : 16000);
+  set(a.sea.g.gain, 0.16 + S.wave * 0.15); set(a.sea.f.frequency, 280 + S.wave * 150);
+  set(a.wind.g.gain, 0.015 + (S.wind / 110) * 0.13); set(a.wind.f.frequency, 480 + S.wind * 9);
+  set(a.hiss.g.gain, clamp(Math.abs(S.airRate) * 5, 0, 0.26) + (S.air > 0.02 && S.air < 0.98 ? 0.018 : 0));
+  set(a.rumble.g.gain, S.camUnder ? 0.32 : 0.05);
+  set(a.hum.gain, S.angle > 0.02 ? 0.045 : 0);
+}
+
+/* ══════════ main loop ══════════ */
+S.hover = -1;
+const clock = new THREE.Clock();
+const gateAng = new Array(CFG.N).fill(CFG.maxAngle);
+let hudTick = 0, booted = false;
+const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  stepSim(dt);
+
+  if (tw.on) {
+    tw.t = Math.min(1, tw.t + dt / tw.dur);
+    const k = ease(tw.t);
+    camera.position.lerpVectors(tw.p0, tw.p1, k);
+    controls.target.lerpVectors(tw.t0, tw.t1, k);
+    if (tw.t >= 1) { tw.on = false; controls.enabled = true; }
+  }
+  controls.update();
+  if (camera.position.y < CFG.seabedY + 1.2) camera.position.y = CFG.seabedY + 1.2;
+  sky.position.copy(camera.position);
+
+  /* atmosphere */
+  const storm = clamp(0.2 + S.wave * 0.17 + (S.wind / 110) * 0.42, 0, 1);
+  const camLvl = camera.position.z > S.splitZ ? S.sea : S.lagoon;
+  S.camUnder = camera.position.y < camLvl - 0.05;
+  if (S.camUnder) { scene.fog.color.copy(FOG_SEA); scene.fog.density = 0.013; }
+  else { scene.fog.color.copy(FOG_AIR).multiplyScalar(1 - storm * 0.5); scene.fog.density = 0.001 + storm * 0.0013; }
+  U.uFogDensity.value = scene.fog.density;
+  U.uTime.value = S.t; U.uStorm.value = storm; U.uChop.value = clamp(S.wind / 55, 0.15, 2.2);
+  sun.intensity = 2.7 * (1 - storm * 0.5);
+  scene.environmentIntensity = 0.5 * (1 - storm * 0.35);
+  renderer.toneMappingExposure = S.camUnder ? 1.18 : 1.02;
+
+  /* gates */
+  const moving = Math.abs(S.airRate) > 0.002;
+  for (let i = 0; i < CFG.N; i++) {
+    gateAng[i] = damp(gateAng[i], S.angle, 9.5 - (i % 3) * 1.5, dt);
+    gates[i].pivot.rotation.x = gateAng[i];
+    setBallast(i, S.air);
+    gates[i].mat.emissiveIntensity = i === S.selected ? 0.4 : i === S.hover ? 0.16 : 0;
+  }
+  barrier.updateMatrixWorld(true);
+  for (const l of valveLamps) {
+    l.material.emissive.setHex(moving ? 0xffa51e : S.air > 0.5 ? 0x35ff8c : 0x2a6cff);
+    l.material.emissiveIntensity = moving ? 2.4 : 1.3;
+  }
+  const activity = clamp(Math.abs(S.airRate) * 7, 0, 1) + (S.air > 0.03 && S.air < 0.97 ? 0.14 : 0);
+  updateBubbles(dt, activity);
+
+  /* water */
+  const k = S.k, seaAmp = S.wave * 0.55;
+  const lagAmp = lerp(seaAmp, Math.min(seaAmp, 0.15), k);
+  const su = seaMesh.material.uniforms, lu = lagMesh.material.uniforms;
+  su.uAmp.value = seaAmp; su.uLevel.value = S.sea; su.uSplit.value = S.splitZ;
+  su.uDetail.value = 0.2 + S.wave * 0.09;
+  su.uBarrierFoam.value = k * clamp((S.sea - S.lagoon) / 0.9, 0, 1);
+  su.uWhite.value = clamp(S.wind / 70, 0.1, 1.3);
+  lu.uAmp.value = lagAmp; lu.uLevel.value = S.lagoon; lu.uSplit.value = S.splitZ;
+  lu.uDetail.value = lerp(su.uDetail.value, 0.1, k);
+  lu.uWhite.value = su.uWhite.value * lerp(1, 0.2, k);
+  const step = Math.abs(S.sea - S.lagoon);
+  curtain.visible = step > 0.03;
+  curtain.position.z = S.splitZ;
+  curtain.material.uniforms.uTop.value = Math.max(S.sea, S.lagoon) + seaAmp * 0.4;
+  curtain.material.uniforms.uBot.value = Math.min(S.sea, S.lagoon) - 0.05;
+
+  /* section cut */
+  S.cutK = damp(S.cutK, S.section ? 1 : 0, 4.5, dt);
+  if (!S.section && S.cutK < 0.002) S.cutK = 0;
+  curCut = lerp(130, CFG.cutX, S.cutK);
+  cutPlane.constant = curCut; U.uCutX.value = curCut;
+  const capped = S.cutK > 0.992;
+  capGroup.visible = capped; waterCap.visible = capped;
+  if (gates.cap) gates.cap.visible = capped;
+  const wu = waterCap.material.uniforms;
+  wu.uSea.value = S.sea; wu.uLag.value = S.lagoon; wu.uSplit.value = S.splitZ;
+  wu.uAmpSea.value = seaAmp; wu.uAmpLag.value = lagAmp;
+
+  if (hoverDirty) {
+    hoverDirty = false;
+    S.hover = pick(hoverX, hoverY);
+    canvas.style.cursor = S.hover >= 0 ? 'pointer' : 'grab';
+  }
+  updateAudio();
+  if ((hudTick++ & 1) === 0) updateHud();
+  renderer.render(scene, camera);
+  if (!booted) { booted = true; $('boot').classList.add('gone'); }
+}
+
+window.addEventListener('error', (e) => {
+  const b = $('err'); b.style.display = 'block';
+  b.textContent = 'Runtime error: ' + (e.message || e.error) + (e.filename ? `\n${e.filename}:${e.lineno}` : '');
+});
+
+updateHud();
+renderInspect();
+frame();
+</script>
+</body>
+</html>
